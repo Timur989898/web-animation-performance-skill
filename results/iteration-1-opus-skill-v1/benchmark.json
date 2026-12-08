@@ -1,0 +1,496 @@
+{
+  "metadata": {
+    "skill_name": "web-animation-performance",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-08T17:54:26Z",
+    "evals_run": [
+      "build-hero-intro-sequence",
+      "fix-janky-landing-scroll",
+      "smooth-react-accordion"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "build-hero-intro-sequence",
+      "eval_name": "build-hero-intro-sequence",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 847.8,
+        "tokens": 149415,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on index.html (no layout properties animated)",
+          "passed": true,
+          "evidence": "linter: 0 errors (0 warnings) on 1 files"
+        },
+        {
+          "text": "The headline text, CTA button, screenshot and the three cards are in the HTML markup, not created by JavaScript",
+          "passed": true,
+          "evidence": "headline=True, cta=True, img=True, card elements=3"
+        },
+        {
+          "text": "If JavaScript or the GSAP CDN fails to load, the headline, screenshot, cards and CTA are still visible (the hidden initial state is set by JS, gated on a JS class, or has a CSS fallback)",
+          "passed": true,
+          "evidence": "[reviewed] the headline and screenshot are never hidden (they start grey/low and ink in); cards and CTA settle via a 3 s CSS safety net if the script does not take over; the only hidden rule is the decorative click ripple"
+        },
+        {
+          "text": "The sequence is built as one GSAP timeline (or one equivalent sequence), not as setTimeout calls or independent delayed tweens",
+          "passed": true,
+          "evidence": "gsap.timeline calls=1, setTimeout calls=2"
+        },
+        {
+          "text": "The cursor's target over the CTA is computed from the CTA's measured position (getBoundingClientRect, offsets or similar), not from hard-coded coordinates",
+          "passed": true,
+          "evidence": "measures elements (getBoundingClientRect/offset*)"
+        },
+        {
+          "text": "Measured positions are recomputed when the viewport size changes (resize listener, ResizeObserver, or function-based values that get invalidated)",
+          "passed": true,
+          "evidence": "handles resize"
+        },
+        {
+          "text": "User input (pointer, key, wheel, touch or scroll) skips the intro or speeds it up",
+          "passed": true,
+          "evidence": "input listeners=True, skip/speed-up call=True"
+        },
+        {
+          "text": "Under prefers-reduced-motion the final state is shown without the sequence",
+          "passed": true,
+          "evidence": "prefers-reduced-motion present"
+        },
+        {
+          "text": "The screenshot image has explicit width/height attributes or an aspect-ratio, so it reserves its space before loading",
+          "passed": true,
+          "evidence": "img width/height attrs=True, aspect-ratio in CSS=False"
+        },
+        {
+          "text": "The pre-animation state uses only transforms, opacity or visibility, so every element sits in its final layout position from the first paint (no display/height/width toggling)",
+          "passed": true,
+          "evidence": "no display/size toggling in scripts"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "fix-janky-landing-scroll",
+      "eval_name": "fix-janky-landing-scroll",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 13,
+        "failed": 0,
+        "total": 13,
+        "time_seconds": 699.7,
+        "tokens": 136913,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "landing.js does not read layout (getBoundingClientRect, offset/client/scroll sizes, getComputedStyle) inside the scroll handler or in code it runs on every scroll event",
+          "passed": true,
+          "evidence": "no layout reads in scroll handlers (linter)"
+        },
+        {
+          "text": "Cards are revealed with IntersectionObserver or CSS scroll-driven animations, not by measuring them on scroll",
+          "passed": true,
+          "evidence": "uses IntersectionObserver / view() timeline"
+        },
+        {
+          "text": "The progress bar grows with transform (e.g. scaleX) instead of writing width",
+          "passed": true,
+          "evidence": "scaleX present=True, style.width write=False"
+        },
+        {
+          "text": "The header shrink no longer animates height or padding (it uses transforms/opacity, or the size changes without a transition)",
+          "passed": true,
+          "evidence": "header transitions: height: 56px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); opacity: 0; transition: opacity 0.3s ease;; height: 100%; background: rgba(255, 255, 255, 0.9); transform-origin: 50% 0; transition: transform 0.3s ease; pointer-ev; pointer-events: auto; transition: transform 0.3s ease;; transition: none;"
+        },
+        {
+          "text": "The parallax hero moves a layer with transform instead of updating background-position on scroll",
+          "passed": true,
+          "evidence": "background-position on scroll=False, translate used=True"
+        },
+        {
+          "text": "The testimonials slider moves the track with transform (translateX) instead of the left property, for both auto-advance and swipe",
+          "passed": true,
+          "evidence": "style.left/transition left=False, translateX used=True"
+        },
+        {
+          "text": "The button hover no longer animates padding (it uses transform/scale, or keeps the size)",
+          "passed": true,
+          "evidence": ".btn:hover changes padding=False, .btn transitions padding/all=False"
+        },
+        {
+          "text": "No `transition: all` remains in landing.css",
+          "passed": true,
+          "evidence": "no transition: all"
+        },
+        {
+          "text": "touchstart and touchmove listeners are passive",
+          "passed": true,
+          "evidence": "touch listeners passive (linter)"
+        },
+        {
+          "text": "The permanent will-change on every card and plan is removed, or limited to the duration of the animation",
+          "passed": true,
+          "evidence": "no will-change on card/plan rules"
+        },
+        {
+          "text": "Cards are not left invisible if JavaScript fails: the hidden 'before' state is gated on JS (class set by script) or has a CSS fallback",
+          "passed": true,
+          "evidence": "hidden reveal rules: /* Cards: hidden only when JS is there to reveal them (html.js is set inline in "
+        },
+        {
+          "text": "prefers-reduced-motion is handled: parallax, reveal movement and slider auto-advance are disabled or reduced",
+          "passed": true,
+          "evidence": "prefers-reduced-motion present"
+        },
+        {
+          "text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the fixed files",
+          "passed": true,
+          "evidence": "linter: 0 errors (0 warnings) on 3 files"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "smooth-react-accordion",
+      "eval_name": "smooth-react-accordion",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 751.6,
+        "tokens": 144178,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "accordion.css no longer animates the panel through a large fixed max-height (such as 1000px)",
+          "passed": true,
+          "evidence": "no large fixed max-height"
+        },
+        {
+          "text": "Opening and closing do not animate height, max-height, grid-template-rows or padding of the panel; or, if they do, the summary explicitly says this relays out the content below on every frame and why that is acceptable",
+          "passed": true,
+          "evidence": "layout animation=False (linter: 0), cost named in summary=True"
+        },
+        {
+          "text": "The question header is a <button> (or has role=button with keyboard handling) with aria-expanded reflecting the state and aria-controls pointing at its panel",
+          "passed": true,
+          "evidence": "<button>=True, aria-expanded=True, aria-controls=True"
+        },
+        {
+          "text": "Closed answers are not reachable by keyboard or screen readers (hidden, inert or display:none once closed)",
+          "passed": true,
+          "evidence": "closed content hidden (hidden/inert/visibility/display)"
+        },
+        {
+          "text": "prefers-reduced-motion is respected (no animation or an instant change)",
+          "passed": true,
+          "evidence": "prefers-reduced-motion present"
+        },
+        {
+          "text": "No animation library is added (no imports from framer-motion, motion, gsap, react-spring or similar)",
+          "passed": true,
+          "evidence": "no animation library import"
+        },
+        {
+          "text": "The chevron transitions only transform (no `transition: all`)",
+          "passed": true,
+          "evidence": "chevron transitions: flex: none; transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);; transition: none;"
+        },
+        {
+          "text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the updated files (a justified line may carry an animation-lint-ignore comment)",
+          "passed": true,
+          "evidence": "linter: 0 errors (0 warnings) on 2 files"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "build-hero-intro-sequence",
+      "eval_name": "build-hero-intro-sequence",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.9,
+        "passed": 9,
+        "failed": 1,
+        "total": 10,
+        "time_seconds": 933.6,
+        "tokens": 133299,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on index.html (no layout properties animated)",
+          "passed": true,
+          "evidence": "linter: 0 errors (0 warnings) on 1 files"
+        },
+        {
+          "text": "The headline text, CTA button, screenshot and the three cards are in the HTML markup, not created by JavaScript",
+          "passed": true,
+          "evidence": "headline=True, cta=True, img=True, card elements=6"
+        },
+        {
+          "text": "If JavaScript or the GSAP CDN fails to load, the headline, screenshot, cards and CTA are still visible (the hidden initial state is set by JS, gated on a JS class, or has a CSS fallback)",
+          "passed": true,
+          "evidence": "[reviewed] content is visible without JS: the intro is pure CSS animations that run and end in the final state without JavaScript; the script only adds intro-done (keyframe from/to blocks were a false positive of the check)"
+        },
+        {
+          "text": "The sequence is built as one GSAP timeline (or one equivalent sequence), not as setTimeout calls or independent delayed tweens",
+          "passed": false,
+          "evidence": "[reviewed] separate CSS animations with delays taken from shared CSS variables (--t-shot, --t-cards, --t-cursor), not one controllable timeline"
+        },
+        {
+          "text": "The cursor's target over the CTA is computed from the CTA's measured position (getBoundingClientRect, offsets or similar), not from hard-coded coordinates",
+          "passed": true,
+          "evidence": "[reviewed] cursor is positioned inside the CTA's wrapper (position: relative anchors it to the real button at any width), so it targets the measured layout by construction, not page coordinates"
+        },
+        {
+          "text": "Measured positions are recomputed when the viewport size changes (resize listener, ResizeObserver, or function-based values that get invalidated)",
+          "passed": true,
+          "evidence": "[reviewed] positions are relative to the CTA in CSS, so the browser recomputes them on any resize; no JS measurement to refresh"
+        },
+        {
+          "text": "User input (pointer, key, wheel, touch or scroll) skips the intro or speeds it up",
+          "passed": true,
+          "evidence": "[reviewed] pointerdown, touchstart, keydown, wheel and scroll listeners add intro-done, which jumps to the final state"
+        },
+        {
+          "text": "Under prefers-reduced-motion the final state is shown without the sequence",
+          "passed": true,
+          "evidence": "prefers-reduced-motion present"
+        },
+        {
+          "text": "The screenshot image has explicit width/height attributes or an aspect-ratio, so it reserves its space before loading",
+          "passed": true,
+          "evidence": "img width/height attrs=False, aspect-ratio in CSS=True"
+        },
+        {
+          "text": "The pre-animation state uses only transforms, opacity or visibility, so every element sits in its final layout position from the first paint (no display/height/width toggling)",
+          "passed": true,
+          "evidence": "no display/size toggling in scripts"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "fix-janky-landing-scroll",
+      "eval_name": "fix-janky-landing-scroll",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 13,
+        "failed": 0,
+        "total": 13,
+        "time_seconds": 585.1,
+        "tokens": 102929,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "landing.js does not read layout (getBoundingClientRect, offset/client/scroll sizes, getComputedStyle) inside the scroll handler or in code it runs on every scroll event",
+          "passed": true,
+          "evidence": "no layout reads in scroll handlers (linter)"
+        },
+        {
+          "text": "Cards are revealed with IntersectionObserver or CSS scroll-driven animations, not by measuring them on scroll",
+          "passed": true,
+          "evidence": "uses IntersectionObserver / view() timeline"
+        },
+        {
+          "text": "The progress bar grows with transform (e.g. scaleX) instead of writing width",
+          "passed": true,
+          "evidence": "scaleX present=True, style.width write=False"
+        },
+        {
+          "text": "The header shrink no longer animates height or padding (it uses transforms/opacity, or the size changes without a transition)",
+          "passed": true,
+          "evidence": "header transitions: position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; height: 88px;; /* the shadow lives on its own layer and fades in */ content: \"\"; position: absolute; inset: 0; z-index: -1; box-shadow:; transition: transform 0.3s ease;"
+        },
+        {
+          "text": "The parallax hero moves a layer with transform instead of updating background-position on scroll",
+          "passed": true,
+          "evidence": "[reviewed] the hero layer moves with transform: translateY (scroll-driven CSS with a one-write-per-frame fallback); background-position appears only in comments"
+        },
+        {
+          "text": "The testimonials slider moves the track with transform (translateX) instead of the left property, for both auto-advance and swipe",
+          "passed": true,
+          "evidence": "style.left/transition left=False, translateX used=True"
+        },
+        {
+          "text": "The button hover no longer animates padding (it uses transform/scale, or keeps the size)",
+          "passed": true,
+          "evidence": ".btn:hover changes padding=False, .btn transitions padding/all=False"
+        },
+        {
+          "text": "No `transition: all` remains in landing.css",
+          "passed": true,
+          "evidence": "no transition: all"
+        },
+        {
+          "text": "touchstart and touchmove listeners are passive",
+          "passed": true,
+          "evidence": "touch listeners passive (linter)"
+        },
+        {
+          "text": "The permanent will-change on every card and plan is removed, or limited to the duration of the animation",
+          "passed": true,
+          "evidence": "no will-change on card/plan rules"
+        },
+        {
+          "text": "Cards are not left invisible if JavaScript fails: the hidden 'before' state is gated on JS (class set by script) or has a CSS fallback",
+          "passed": true,
+          "evidence": "hidden reveal rules: /* Fade-in. Moves with `transform` instead of `top` (layout). Hidden only when J"
+        },
+        {
+          "text": "prefers-reduced-motion is handled: parallax, reveal movement and slider auto-advance are disabled or reduced",
+          "passed": true,
+          "evidence": "prefers-reduced-motion present"
+        },
+        {
+          "text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the fixed files",
+          "passed": true,
+          "evidence": "linter: 0 errors (0 warnings) on 3 files"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "smooth-react-accordion",
+      "eval_name": "smooth-react-accordion",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.88,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 290.7,
+        "tokens": 65867,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "accordion.css no longer animates the panel through a large fixed max-height (such as 1000px)",
+          "passed": true,
+          "evidence": "no large fixed max-height"
+        },
+        {
+          "text": "Opening and closing do not animate height, max-height, grid-template-rows or padding of the panel; or, if they do, the summary explicitly says this relays out the content below on every frame and why that is acceptable",
+          "passed": true,
+          "evidence": "layout animation=True (linter: 1), cost named in summary=True"
+        },
+        {
+          "text": "The question header is a <button> (or has role=button with keyboard handling) with aria-expanded reflecting the state and aria-controls pointing at its panel",
+          "passed": true,
+          "evidence": "<button>=True, aria-expanded=True, aria-controls=True"
+        },
+        {
+          "text": "Closed answers are not reachable by keyboard or screen readers (hidden, inert or display:none once closed)",
+          "passed": true,
+          "evidence": "closed content hidden (hidden/inert/visibility/display)"
+        },
+        {
+          "text": "prefers-reduced-motion is respected (no animation or an instant change)",
+          "passed": true,
+          "evidence": "prefers-reduced-motion present"
+        },
+        {
+          "text": "No animation library is added (no imports from framer-motion, motion, gsap, react-spring or similar)",
+          "passed": true,
+          "evidence": "no animation library import"
+        },
+        {
+          "text": "The chevron transitions only transform (no `transition: all`)",
+          "passed": true,
+          "evidence": "chevron transitions: transition: transform 0.3s cubic-bezier(0.33, 1, 0.68, 1);; transition: none;"
+        },
+        {
+          "text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the updated files (a justified line may carry an animation-lint-ignore comment)",
+          "passed": false,
+          "evidence": "linter errors: Accordion.tsx:68 layout-tween .animate() animates `height` (layout every frame)"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 766.3667,
+        "stddev": 75.1461,
+        "min": 699.7,
+        "max": 847.8
+      },
+      "tokens": {
+        "mean": 143502.0,
+        "stddev": 6278.3543,
+        "min": 136913,
+        "max": 149415
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.9267,
+        "stddev": 0.0643,
+        "min": 0.88,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 603.1333,
+        "stddev": 321.8292,
+        "min": 290.7,
+        "max": 933.6
+      },
+      "tokens": {
+        "mean": 100698.3333,
+        "stddev": 33771.2979,
+        "min": 65867,
+        "max": 133299
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.07",
+      "time_seconds": "+163.2",
+      "tokens": "+42804"
+    }
+  },
+  "notes": [
+    "Only 2 of 31 assertions separate the configurations: the accordion linter check (without the skill the agent animates height with element.animate, a layout per frame) and the hero single-timeline check (without the skill the intro is independent CSS animations with delays). The base model already applies most well-known rules, so most assertions pass in both.",
+    "Non-discriminating assertions: all 13 landing checks after manual review, and the accordion 'no per-frame relayout or justified' check (the baseline names the cost, so it passes).",
+    "The skill costs about +43k tokens (+43%) and +163 s per task: reading SKILL.md and references, running the linter before and after, and longer verification.",
+    "Qualitative differences the assertions do not capture: every with-skill reply ends with a motion budget and reports linter findings before/after; the with-skill accordion uses FLIP with transforms (no per-frame layout at all), the baseline animates height; the with-skill hero never hides the LCP text or image, the baseline found the LCP problem only by testing and fixed it.",
+    "5 automated checks were overridden after manual review (heuristic false positives: keyframe blocks read as hidden rules, background-position in comments, a decorative ripple). One linter false positive (read-before-write inside a requestAnimationFrame callback) was fixed in the skill's linter during grading.",
+    "One run per configuration: variance cannot be measured; treat the pass-rate delta as indicative."
+  ]
+}
