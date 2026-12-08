@@ -1,0 +1,32 @@
+.accordion { max-width: 720px; margin: 0 auto; }
+.accordion-item { border-bottom: 1px solid #e5e7eb; }
+
+/* A real <button> now; these resets keep the previous look. */
+.accordion-header {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%; padding: 20px 0;
+  border: 0; background: none; color: inherit;
+  font: inherit; font-size: 18px; font-weight: 600; text-align: start;
+  cursor: pointer;
+}
+
+/* Only transform: handled by the compositor, no layout or repaint. */
+.chevron { transition: transform 0.3s cubic-bezier(0.33, 1, 0.68, 1); }
+.is-open .chevron { transform: rotate(180deg); }
+
+/* Resting states only. The open/close motion runs in Accordion.tsx
+   with the measured height, so there is no max-height guess here. */
+.accordion-panel {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden; /* closed answers are skipped by Tab and screen readers */
+}
+.is-open .accordion-panel { height: auto; visibility: visible; }
+
+/* Spacing lives inside the clipped box, so height is the only thing that animates. */
+.accordion-content { padding-bottom: 20px; }
+.accordion-content p { margin: 0; color: #4b5563; line-height: 1.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}

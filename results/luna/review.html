@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e8e6dc;
+      --text: #141413;
+      --text-muted: #b0aea5;
+      --accent: #d97757;
+      --accent-hover: #c4613f;
+      --green: #788c5d;
+      --green-bg: #eef2e8;
+      --red: #c44;
+      --red-bg: #fceaea;
+      --header-bg: #141413;
+      --header-text: #faf9f5;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .header .instructions {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+    .header .progress {
+      font-size: 0.875rem;
+      opacity: 0.8;
+      text-align: right;
+    }
+
+    /* ---- Main content ---- */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ---- Sections ---- */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+    .section-header {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .section-body {
+      padding: 1rem;
+    }
+
+    /* ---- Config badge ---- */
+    .config-badge {
+      display: inline-block;
+      padding: 0.2rem 0.625rem;
+      border-radius: 9999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-left: 0.75rem;
+      vertical-align: middle;
+    }
+    .config-badge.config-primary {
+      background: rgba(33, 150, 243, 0.12);
+      color: #1976d2;
+    }
+    .config-badge.config-baseline {
+      background: rgba(255, 193, 7, 0.15);
+      color: #f57f17;
+    }
+
+    /* ---- Prompt ---- */
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    /* ---- Outputs ---- */
+    .output-file {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .output-file + .output-file {
+      margin-top: 1rem;
+    }
+    .output-file-header {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .output-file-header .dl-btn {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .output-file-header .dl-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .output-file-content {
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .output-file-content pre {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .output-file-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .output-file-content iframe {
+      width: 100%;
+      height: 600px;
+      border: none;
+    }
+    .output-file-content table {
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      width: 100%;
+    }
+    .output-file-content table td,
+    .output-file-content table th {
+      border: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: left;
+    }
+    .output-file-content table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .output-file-content .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .output-file-content .download-link:hover {
+      background: var(--border);
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ---- Feedback ---- */
+    .prev-feedback {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.625rem 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .prev-feedback-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+    .feedback-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+    }
+    .feedback-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .feedback-status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      min-height: 1.1em;
+    }
+
+    /* ---- Grades (collapsible) ---- */
+    .grades-toggle {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .grades-toggle:hover {
+      color: var(--accent);
+    }
+    .grades-toggle .arrow {
+      margin-right: 0.5rem;
+      transition: transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .grades-toggle .arrow.open {
+      transform: rotate(90deg);
+    }
+    .grades-content {
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .grades-content.open {
+      display: block;
+    }
+    .grades-summary {
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .grade-pass { background: var(--green-bg); color: var(--green); }
+    .grade-fail { background: var(--red-bg); color: var(--red); }
+    .assertion-list {
+      list-style: none;
+    }
+    .assertion-item {
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+    .assertion-item:last-child { border-bottom: none; }
+    .assertion-status {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .assertion-status.pass { color: var(--green); }
+    .assertion-status.fail { color: var(--red); }
+    .assertion-evidence {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+      padding-left: 1.5rem;
+    }
+
+    /* ---- View tabs ---- */
+    .view-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .view-tab {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.625rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    /* ---- Benchmark view ---- */
+    .benchmark-view {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .benchmark-table {
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .benchmark-table th {
+      font-family: 'Poppins', sans-serif;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .benchmark-table tr:hover { background: var(--bg); }
+    .benchmark-table tr.benchmark-row-with { background: rgba(33, 150, 243, 0.06); }
+    .benchmark-table tr.benchmark-row-without { background: rgba(255, 193, 7, 0.06); }
+    .benchmark-table tr.benchmark-row-with:hover { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-without:hover { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-table tr.benchmark-row-avg { font-weight: 600; border-top: 2px solid var(--border); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-with { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-without { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-delta-positive { color: var(--green); font-weight: 600; }
+    .benchmark-delta-negative { color: var(--red); font-weight: 600; }
+    .benchmark-notes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .benchmark-notes h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+    .benchmark-notes ul {
+      list-style: disc;
+      padding-left: 1.25rem;
+    }
+    .benchmark-notes li {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      margin-bottom: 0.375rem;
+    }
+    .benchmark-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    /* ---- Navigation ---- */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .done-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .done-btn:hover {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .done-btn.ready {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    .done-btn.ready:hover {
+      background: var(--accent-hover);
+    }
+    /* ---- Done overlay ---- */
+    .done-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .done-overlay.visible {
+      display: flex;
+    }
+    .done-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+    }
+    .done-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .done-card p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+    .done-card .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .done-card button {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .done-card button:hover {
+      background: var(--bg);
+    }
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.625rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="height:100vh; display:flex; flex-direction:column;">
+    <div class="header">
+      <div>
+        <h1>Eval Review: <span id="skill-name"></span></h1>
+        <div class="instructions">Review each output and leave feedback below. Navigate with arrow keys or buttons. When done, copy feedback and paste into Claude Code.</div>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- View tabs (only shown when benchmark data exists) -->
+    <div class="view-tabs" id="view-tabs" style="display:none;">
+      <button class="view-tab active" onclick="switchView('outputs')">Outputs</button>
+      <button class="view-tab" onclick="switchView('benchmark')">Benchmark</button>
+    </div>
+
+    <!-- Outputs panel (qualitative review) -->
+    <div class="view-panel active" id="panel-outputs">
+    <div class="main">
+      <!-- Prompt -->
+      <div class="section">
+        <div class="section-header">Prompt <span class="config-badge" id="config-badge" style="display:none;"></span></div>
+        <div class="section-body">
+          <div class="prompt-text" id="prompt-text"></div>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="section">
+        <div class="section-header">Output</div>
+        <div class="section-body" id="outputs-body">
+          <div class="empty-state">No output files found</div>
+        </div>
+      </div>
+
+      <!-- Previous Output (collapsible) -->
+      <div class="section" id="prev-outputs-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="togglePrevOutputs()">
+            <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
+            Previous Output
+          </div>
+        </div>
+        <div class="grades-content" id="prev-outputs-content"></div>
+      </div>
+
+      <!-- Grades (collapsible) -->
+      <div class="section" id="grades-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="toggleGrades()">
+            <span class="arrow" id="grades-arrow">&#9654;</span>
+            Formal Grades
+          </div>
+        </div>
+        <div class="grades-content" id="grades-content"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="section">
+        <div class="section-header">Your Feedback</div>
+        <div class="section-body">
+          <textarea
+            class="feedback-textarea"
+            id="feedback"
+            placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
+          ></textarea>
+          <div class="feedback-status" id="feedback-status"></div>
+          <div class="prev-feedback" id="prev-feedback" style="display:none;">
+            <div class="prev-feedback-label">Previous feedback</div>
+            <div id="prev-feedback-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav" id="outputs-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">&#8592; Previous</button>
+      <button class="done-btn" id="done-btn" onclick="showDoneDialog()">Submit All Reviews</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next &#8594;</button>
+    </div>
+    </div><!-- end panel-outputs -->
+
+    <!-- Benchmark panel (quantitative stats) -->
+    <div class="view-panel" id="panel-benchmark">
+      <div class="benchmark-view" id="benchmark-content">
+        <div class="benchmark-empty">No benchmark data available. Run a benchmark to see quantitative results here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done overlay -->
+  <div class="done-overlay" id="done-overlay">
+    <div class="done-card">
+      <h2>Review Complete</h2>
+      <p>Your feedback has been saved. Go back to your Claude Code session and tell Claude you're done reviewing.</p>
+      <div class="btn-row">
+        <button onclick="closeDoneDialog()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---- Embedded data (injected by generate_review.py) ----
+    const EMBEDDED_DATA = {"skill_name": "web-animation-performance (GPT-6 Luna)", "runs": [{"id": "build-hero-intro-sequence-with_skill", "prompt": "I need a hero intro for our product page as one self-contained index.html (GSAP from a CDN is fine, no build step). When the page loads: the headline \"Ship support replies in half the time\" comes in word by word, then the product screenshot rises into place and scales up a little, then three feature cards stagger in under it, and finally a small cursor flies in from the right and \"clicks\" the \"Start free\" button (button does a little press). It's our main landing page so it must not hurt LCP or cause any layout shift, it has to work on phones and desktop, and people shouldn't have to sit through it. Use a placeholder image for the screenshot.", "eval_id": null, "outputs": [{"name": "index.html", "type": "text", "content": "\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n  \u003cmeta charset=\"utf-8\">\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  \u003cmeta name=\"theme-color\" content=\"#f6f7f4\">\n  \u003cmeta name=\"description\" content=\"Ship thoughtful support replies in half the time with Relay.\">\n  \u003ctitle>Relay \u2014 Support, at your pace\u003c/title>\n  \u003cstyle>\n    :root {\n      color-scheme: light;\n      --ink: #17231f;\n      --muted: #64736d;\n      --green: #245c48;\n      --lime: #d7f477;\n      --paper: #f6f7f4;\n      --line: #e4e9e3;\n      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;\n    }\n    * { box-sizing: border-box; }\n    body { margin: 0; background: var(--paper); color: var(--ink); }\n    a { color: inherit; }\n    .page { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }\n    .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; }\n    .brand { display: inline-flex; gap: 10px; align-items: center; text-decoration: none; font-weight: 750; letter-spacing: -.04em; font-size: 19px; }\n    .brand-mark { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; background: var(--green); color: white; font-size: 15px; }\n    .top-link { color: var(--muted); text-decoration: none; font-size: 14px; }\n    .top-link:hover { color: var(--ink); }\n    .hero { padding: clamp(42px, 7vw, 82px) 0 64px; text-align: center; overflow: hidden; }\n    .eyebrow { margin: 0 0 18px; color: var(--green); font-size: 12px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }\n    h1 { max-width: 860px; margin: 0 auto; font-size: clamp(42px, 7.5vw, 76px); line-height: .99; letter-spacing: -.065em; font-weight: 680; }\n    .word { display: inline-block; white-space: pre; }\n    .subhead { max-width: 520px; margin: 22px auto 28px; color: var(--muted); font-size: clamp(16px, 2vw, 18px); line-height: 1.55; }\n    .cta-wrap { position: relative; display: inline-block; }\n    .cta { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 14px; background: var(--green); color: white; text-decoration: none; font-size: 15px; font-weight: 700; box-shadow: 0 8px 18px #245c4828; }\n    .cta:hover { background: #194b39; }\n    .cta:focus-visible, .top-link:focus-visible, .skip:focus-visible { outline: 3px solid #99c64a; outline-offset: 4px; }\n    .skip { position: absolute; z-index: 3; top: 14px; right: 0; padding: 9px 13px; border: 1px solid var(--line); border-radius: 999px; background: #ffffffd9; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }\n    .showcase { width: min(900px, 100%); margin: 64px auto 0; filter: drop-shadow(0 26px 40px #19362c14); }\n    .screen { display: block; width: 100%; height: auto; aspect-ratio: 900 / 514; }\n    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(900px, 100%); margin: 26px auto 0; text-align: left; }\n    .feature { min-height: 118px; padding: 20px 21px; border: 1px solid var(--line); border-radius: 17px; background: #fff; }\n    .feature-icon { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 14px; border-radius: 10px; background: #f0f6df; color: var(--green); font-size: 15px; font-weight: 750; }\n    .feature h2 { margin: 0 0 5px; font-size: 15px; letter-spacing: -.02em; }\n    .feature p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }\n    .cursor { position: absolute; z-index: 2; top: 25px; right: 18px; width: 23px; height: 29px; overflow: visible; pointer-events: none; filter: drop-shadow(0 2px 2px #17231f35); }\n    .cursor svg { display: block; width: 100%; height: 100%; }\n    .intro .word { animation: word-settle 440ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 90ms); }\n    .intro .showcase { animation: image-settle 620ms cubic-bezier(.2,.8,.2,1) both; animation-delay: 560ms; }\n    .intro .feature { animation: card-settle 440ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(1160ms + var(--i) * 100ms); }\n    .intro .cursor { animation: cursor-arrive 620ms cubic-bezier(.16,.76,.22,1) both; animation-delay: 2000ms; }\n    .intro .cta { animation: button-press 180ms ease-in-out 2640ms 2 alternate; }\n    @keyframes word-settle { from { transform: translateY(10px); } to { transform: translateY(0); } }\n    @keyframes image-settle { from { transform: translateY(12px) scale(.975); } to { transform: translateY(0) scale(1); } }\n    @keyframes card-settle { from { transform: translateY(9px); } to { transform: translateY(0); } }\n    @keyframes cursor-arrive { from { transform: translate(250px, 12px); } 74% { transform: translate(-5px, -2px); } to { transform: translate(0, 0); } }\n    @keyframes button-press { from { transform: scale(1); } to { transform: scale(.965); } }\n    @media (max-width: 640px) {\n      .page { width: min(100% - 32px, 1120px); }\n      .topbar { height: 68px; }\n      .hero { padding-top: 40px; }\n      .skip { top: 8px; right: -2px; }\n      .subhead { margin-top: 18px; }\n      .showcase { margin-top: 46px; }\n      .features { grid-template-columns: 1fr; gap: 10px; margin-top: 18px; }\n      .feature { min-height: 0; padding: 16px; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; }\n      .feature-icon { grid-row: span 2; margin: 0; }\n      .feature h2 { align-self: end; }\n      .feature p { align-self: start; }\n    }\n    @media (prefers-reduced-motion: reduce) {\n      *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }\n    }\n    .skip-intro *, .skip-intro *::before, .skip-intro *::after { animation: none !important; }\n  \u003c/style>\n\u003c/head>\n\u003cbody>\n  \u003cheader class=\"page topbar\">\n    \u003ca class=\"brand\" href=\"#top\" aria-label=\"Relay home\">\u003cspan class=\"brand-mark\" aria-hidden=\"true\">\u2197\u003c/span>relay\u003c/a>\n    \u003ca class=\"top-link\" href=\"#features\">How it works\u003c/a>\n  \u003c/header>\n\n  \u003cmain id=\"top\" class=\"page\">\n    \u003csection class=\"hero intro\" aria-labelledby=\"headline\">\n      \u003cbutton class=\"skip\" type=\"button\" aria-label=\"Skip intro animation\">Skip intro\u003c/button>\n      \u003cp class=\"eyebrow\">A calmer way to support\u003c/p>\n      \u003ch1 id=\"headline\">\u003cspan class=\"word\" style=\"--i:0\">Ship \u003c/span>\u003cspan class=\"word\" style=\"--i:1\">support \u003c/span>\u003cspan class=\"word\" style=\"--i:2\">replies \u003c/span>\u003cspan class=\"word\" style=\"--i:3\">in \u003c/span>\u003cspan class=\"word\" style=\"--i:4\">half \u003c/span>\u003cspan class=\"word\" style=\"--i:5\">the \u003c/span>\u003cspan class=\"word\" style=\"--i:6\">time\u003c/span>\u003c/h1>\n      \u003cp class=\"subhead\">Give every customer a thoughtful answer, without slowing your team down.\u003c/p>\n      \u003cspan class=\"cta-wrap\">\n        \u003ca class=\"cta\" href=\"mailto:hello@relay.example\">Start free\u003c/a>\n        \u003cspan class=\"cursor\" aria-hidden=\"true\">\u003csvg viewBox=\"0 0 24 30\" xmlns=\"http://www.w3.org/2000/svg\">\u003cpath d=\"M3 2.5c0-1.1 1.3-1.6 2.1-.8l16 15.1c.9.9.3 2.4-1 2.4h-7l3.3 6.1c.5.9.2 2-.7 2.5l-1.4.8c-.9.5-2 .2-2.5-.7l-3.4-6.2-3.7 5c-.8 1.1-2.5.5-2.5-.8L3 2.5Z\" fill=\"#d7f477\" stroke=\"#17231f\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/>\u003c/svg>\u003c/span>\n      \u003c/span>\n\n      \u003cdiv class=\"showcase\" aria-label=\"Product screenshot placeholder\">\n        \u003csvg class=\"screen\" viewBox=\"0 0 900 514\" role=\"img\" aria-labelledby=\"screen-title\" xmlns=\"http://www.w3.org/2000/svg\">\n          \u003ctitle id=\"screen-title\">Relay support inbox product preview\u003c/title>\n          \u003cdefs>\u003clinearGradient id=\"bg\" x2=\"0\" y2=\"1\">\u003cstop stop-color=\"#fff\"/>\u003cstop offset=\"1\" stop-color=\"#f9fbf8\"/>\u003c/linearGradient>\u003c/defs>\n          \u003crect x=\"1\" y=\"1\" width=\"898\" height=\"512\" rx=\"20\" fill=\"url(#bg)\" stroke=\"#dfe7df\"/>\n          \u003cpath d=\"M21 1h858a20 20 0 0 1 20 20v40H1V21A20 20 0 0 1 21 1Z\" fill=\"#fff\" stroke=\"#e8ede7\"/>\n          \u003ccircle cx=\"25\" cy=\"31\" r=\"5\" fill=\"#e6aaa1\"/>\u003ccircle cx=\"43\" cy=\"31\" r=\"5\" fill=\"#e8cc8d\"/>\u003ccircle cx=\"61\" cy=\"31\" r=\"5\" fill=\"#a8d1ad\"/>\n          \u003crect x=\"104\" y=\"21\" width=\"190\" height=\"20\" rx=\"10\" fill=\"#f2f5f1\"/>\u003ctext x=\"120\" y=\"35\" fill=\"#87938d\" font-size=\"10\" font-family=\"system-ui\">app.relay.support/inbox\u003c/text>\n          \u003crect x=\"1\" y=\"62\" width=\"66\" height=\"451\" fill=\"#f7f9f6\"/>\u003crect x=\"19\" y=\"83\" width=\"30\" height=\"30\" rx=\"10\" fill=\"#245c48\"/>\u003cpath d=\"m28 98 6-7 6 7\" fill=\"none\" stroke=\"white\" stroke-width=\"2\"/>\n          \u003ccircle cx=\"34\" cy=\"145\" r=\"11\" fill=\"#e8eee8\"/>\u003ccircle cx=\"34\" cy=\"181\" r=\"11\" fill=\"#e8eee8\"/>\u003ccircle cx=\"34\" cy=\"217\" r=\"11\" fill=\"#e8eee8\"/>\u003crect x=\"20\" y=\"252\" width=\"28\" height=\"28\" rx=\"9\" fill=\"#e8eee8\"/>\n          \u003crect x=\"67\" y=\"62\" width=\"262\" height=\"451\" fill=\"#fff\"/>\u003ctext x=\"91\" y=\"99\" fill=\"#17231f\" font-size=\"18\" font-weight=\"700\" font-family=\"system-ui\">Inbox\u003c/text>\u003crect x=\"267\" y=\"81\" width=\"40\" height=\"23\" rx=\"11\" fill=\"#eff5e5\"/>\u003ctext x=\"279\" y=\"97\" fill=\"#426b4c\" font-size=\"10\" font-family=\"system-ui\">12\u003c/text>\n          \u003crect x=\"88\" y=\"120\" width=\"220\" height=\"32\" rx=\"9\" fill=\"#f4f6f3\"/>\u003ccircle cx=\"105\" cy=\"136\" r=\"5\" fill=\"none\" stroke=\"#929e97\"/>\u003cpath d=\"m109 140 4 4\" stroke=\"#929e97\"/>\u003ctext x=\"121\" y=\"140\" fill=\"#98a29c\" font-size=\"11\" font-family=\"system-ui\">Search conversations\u003c/text>\n          \u003crect x=\"78\" y=\"166\" width=\"244\" height=\"76\" rx=\"12\" fill=\"#f0f6df\"/>\u003ccircle cx=\"106\" cy=\"193\" r=\"17\" fill=\"#d8e6d2\"/>\u003ctext x=\"100\" y=\"197\" fill=\"#426b4c\" font-size=\"11\" font-family=\"system-ui\">AM\u003c/text>\u003ctext x=\"133\" y=\"189\" fill=\"#25352d\" font-size=\"12\" font-weight=\"650\" font-family=\"system-ui\">Alex Morgan\u003c/text>\u003ctext x=\"133\" y=\"207\" fill=\"#829088\" font-size=\"10\" font-family=\"system-ui\">Billing question\u003c/text>\u003ctext x=\"278\" y=\"188\" fill=\"#9ba59e\" font-size=\"9\" font-family=\"system-ui\">2m\u003c/text>\u003ctext x=\"93\" y=\"229\" fill=\"#728078\" font-size=\"10\" font-family=\"system-ui\">Could you help me update my plan?\u003c/text>\n          \u003ccircle cx=\"106\" cy=\"278\" r=\"17\" fill=\"#e9e4dc\"/>\u003ctext x=\"100\" y=\"282\" fill=\"#675a4b\" font-size=\"11\" font-family=\"system-ui\">JP\u003c/text>\u003ctext x=\"133\" y=\"274\" fill=\"#25352d\" font-size=\"12\" font-weight=\"650\" font-family=\"system-ui\">Jamie Park\u003c/text>\u003ctext x=\"133\" y=\"292\" fill=\"#829088\" font-size=\"10\" font-family=\"system-ui\">Order status\u003c/text>\u003ctext x=\"93\" y=\"314\" fill=\"#9ba59e\" font-size=\"10\" font-family=\"system-ui\">Any news on my delivery?\u003c/text>\u003cpath d=\"M88 337h220\" stroke=\"#edf0ec\"/>\n          \u003ctext x=\"358\" y=\"99\" fill=\"#17231f\" font-size=\"14\" font-weight=\"700\" font-family=\"system-ui\">Billing question\u003c/text>\u003ctext x=\"358\" y=\"119\" fill=\"#8b9790\" font-size=\"10\" font-family=\"system-ui\">Alex Morgan \u00b7 via email \u00b7 10:42 AM\u003c/text>\u003cpath d=\"M351 138h522\" stroke=\"#edf0ec\"/>\n          \u003ccircle cx=\"382\" cy=\"177\" r=\"17\" fill=\"#d8e6d2\"/>\u003ctext x=\"376\" y=\"181\" fill=\"#426b4c\" font-size=\"11\" font-family=\"system-ui\">AM\u003c/text>\u003crect x=\"410\" y=\"158\" width=\"319\" height=\"71\" rx=\"13\" fill=\"#f5f7f4\"/>\u003ctext x=\"429\" y=\"181\" fill=\"#47564e\" font-size=\"11\" font-family=\"system-ui\">Hi, I\u2019m looking to switch to the annual plan.\u003c/text>\u003ctext x=\"429\" y=\"199\" fill=\"#47564e\" font-size=\"11\" font-family=\"system-ui\">Could you tell me how that works?\u003c/text>\u003ctext x=\"429\" y=\"216\" fill=\"#9ba59e\" font-size=\"9\" font-family=\"system-ui\">10:42 AM\u003c/text>\n          \u003ccircle cx=\"842\" cy=\"264\" r=\"17\" fill=\"#245c48\"/>\u003ctext x=\"836\" y=\"268\" fill=\"#fff\" font-size=\"10\" font-family=\"system-ui\">You\u003c/text>\u003crect x=\"538\" y=\"246\" width=\"285\" height=\"90\" rx=\"13\" fill=\"#eaf2e6\"/>\u003ctext x=\"557\" y=\"270\" fill=\"#405348\" font-size=\"11\" font-family=\"system-ui\">Absolutely! I can help with that. Your plan\u003c/text>\u003ctext x=\"557\" y=\"288\" fill=\"#405348\" font-size=\"11\" font-family=\"system-ui\">will switch at the end of your billing cycle,\u003c/text>\u003ctext x=\"557\" y=\"306\" fill=\"#405348\" font-size=\"11\" font-family=\"system-ui\">and you\u2019ll save 20% for the year.\u003c/text>\u003ctext x=\"557\" y=\"324\" fill=\"#91a092\" font-size=\"9\" font-family=\"system-ui\">10:44 AM \u00b7 Sent\u003c/text>\n          \u003crect x=\"356\" y=\"364\" width=\"517\" height=\"111\" rx=\"12\" fill=\"#fff\" stroke=\"#e4e9e3\"/>\u003ctext x=\"375\" y=\"389\" fill=\"#87938d\" font-size=\"10\" font-family=\"system-ui\">Reply to Alex...\u003c/text>\u003cpath d=\"M375 405h475\" stroke=\"#edf0ec\"/>\u003crect x=\"375\" y=\"424\" width=\"31\" height=\"25\" rx=\"7\" fill=\"#f0f5e9\"/>\u003ctext x=\"385\" y=\"441\" fill=\"#64816a\" font-size=\"11\" font-family=\"system-ui\">B\u003c/text>\u003crect x=\"815\" y=\"433\" width=\"42\" height=\"27\" rx=\"8\" fill=\"#245c48\"/>\u003cpath d=\"m830 446 5 5 8-10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\"/>\n        \u003c/svg>\n      \u003c/div>\n\n      \u003cdiv id=\"features\" class=\"features\">\n        \u003carticle class=\"feature\" style=\"--i:0\">\u003cspan class=\"feature-icon\" aria-hidden=\"true\">\u2726\u003c/span>\u003ch2>Helpful first drafts\u003c/h2>\u003cp>AI that learns your tone and knows when to stay out of the way.\u003c/p>\u003c/article>\n        \u003carticle class=\"feature\" style=\"--i:1\">\u003cspan class=\"feature-icon\" aria-hidden=\"true\">\u2197\u003c/span>\u003ch2>Faster resolutions\u003c/h2>\u003cp>Bring the right context into every conversation, instantly.\u003c/p>\u003c/article>\n        \u003carticle class=\"feature\" style=\"--i:2\">\u003cspan class=\"feature-icon\" aria-hidden=\"true\">\u25ce\u003c/span>\u003ch2>People stay in control\u003c/h2>\u003cp>Your team reviews, edits, and sends every reply.\u003c/p>\u003c/article>\n      \u003c/div>\n    \u003c/section>\n  \u003c/main>\n  \u003cscript>\n    // Let any meaningful input finish the intro immediately.\n    const hero = document.querySelector(\".hero\");\n    const skip = document.querySelector(\".skip\");\n    const finishIntro = () => {\n      document.documentElement.classList.add(\"skip-intro\");\n      hero.classList.remove(\"intro\");\n      skip.hidden = true;\n      [\"pointerdown\", \"keydown\", \"wheel\", \"touchstart\"].forEach((type) => window.removeEventListener(type, finishIntro));\n    };\n    skip.addEventListener(\"click\", finishIntro);\n    [\"pointerdown\", \"keydown\", \"wheel\", \"touchstart\"].forEach((type) => window.addEventListener(type, finishIntro, { once: true, passive: true }));\n    if (matchMedia(\"(prefers-reduced-motion: reduce)\").matches) finishIntro();\n  \u003c/script>\n\u003c/body>\n\u003c/html>\n"}, {"name": "summary.md", "type": "text", "content": "\u0413\u043e\u0442\u043e\u0432\u043e: [index.html](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/build-hero-intro-sequence/with_skill/outputs/index.html).\n\n\u0412\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u0435 \u0441\u0434\u0435\u043b\u0430\u043d\u043e \u043d\u0430 CSS \u0431\u0435\u0437 \u0441\u0431\u043e\u0440\u043a\u0438 \u0438 \u0432\u043d\u0435\u0448\u043d\u0435\u0439 \u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0438. \u0417\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a, \u0432\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u044b\u0439 SVG-\u043c\u0430\u043a\u0435\u0442 \u0441\u043a\u0440\u0438\u043d\u0448\u043e\u0442\u0430 \u0438 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 \u0437\u0430\u043d\u0438\u043c\u0430\u044e\u0442 \u043c\u0435\u0441\u0442\u043e \u0441\u0440\u0430\u0437\u0443; \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u044f \u043d\u0435 \u043c\u0435\u043d\u044f\u0435\u0442 \u0433\u0435\u043e\u043c\u0435\u0442\u0440\u0438\u044e \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u044b. CTA \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0441 \u043f\u0435\u0440\u0432\u043e\u0433\u043e \u043a\u0430\u0434\u0440\u0430. \u041a\u043d\u043e\u043f\u043a\u0430 **Skip intro** \u0438 \u043b\u044e\u0431\u043e\u0435 \u043d\u0430\u0436\u0430\u0442\u0438\u0435, \u043a\u043b\u0430\u0432\u0438\u0448\u0430 \u0438\u043b\u0438 \u043f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0430\u044e\u0442 \u043f\u043e\u0441\u043b\u0435\u0434\u043e\u0432\u0430\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u044c. \u041f\u0440\u0438 \u0432\u043a\u043b\u044e\u0447\u0451\u043d\u043d\u043e\u043c `prefers-reduced-motion` \u043e\u043d\u0430 \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0435\u0442\u0441\u044f.\n\n**Motion budget**\n\n- \u0421\u043b\u043e\u0432\u0430 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430, \u0441\u043a\u0440\u0438\u043d\u0448\u043e\u0442 \u0438 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438: `transform` \u2192 \u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0442\u0438\u043d\u0433.\n- \u041a\u0443\u0440\u0441\u043e\u0440 \u0438 \u043d\u0430\u0436\u0430\u0442\u0438\u0435 CTA: `transform` \u2192 \u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0442\u0438\u043d\u0433; CTA \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u043c\u0430\u0441\u0448\u0442\u0430\u0431.\n- \u0418\u0437\u043c\u0435\u0440\u0435\u043d\u0438\u044f: \u043d\u0435 \u043d\u0443\u0436\u043d\u044b; \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442\u044b \u043d\u0435 \u0441\u0447\u0438\u0442\u044b\u0432\u0430\u044e\u0442\u0441\u044f.\n- \u0421\u043b\u043e\u0438: \u043f\u043e\u0441\u0442\u043e\u044f\u043d\u043d\u044b\u0439 `will-change` \u043d\u0435 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442\u0441\u044f.\n- Reduced motion: \u0441\u0440\u0430\u0437\u0443 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0444\u0438\u043d\u0430\u043b\u044c\u043d\u043e\u0435 \u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u0435.\n- \u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430: \u043b\u0438\u043d\u0442\u0435\u0440 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u0439 \u043f\u0440\u043e\u0448\u0451\u043b \u0431\u0435\u0437 \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0439. DevTools-\u043f\u0440\u043e\u0444\u0438\u043b\u044c \u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 \u043d\u0430 \u0440\u0435\u0430\u043b\u044c\u043d\u044b\u0445 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430\u0445 \u043d\u0435 \u043f\u0440\u043e\u0432\u043e\u0434\u0438\u043b."}], "grading": {"expectations": [{"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on index.html (no layout properties animated)", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 1 files"}, {"text": "The headline text, CTA button, screenshot and the three cards are in the HTML markup, not created by JavaScript", "passed": true, "evidence": "[reviewed] headline, CTA, the screenshot (an inline \u003csvg class=\"screen\"> placeholder) and the three cards are all in the markup"}, {"text": "If JavaScript or the GSAP CDN fails to load, the headline, screenshot, cards and CTA are still visible (the hidden initial state is set by JS, gated on a JS class, or has a CSS fallback)", "passed": true, "evidence": "ungated hidden rules: none (all hidden rules: 0)"}, {"text": "The sequence has one source of timing (one timeline, or all stage times defined in one place) instead of scattered setTimeout calls or independently delayed tweens", "passed": true, "evidence": "gsap.timeline calls=0, CSS stage times from variables=True, setTimeout calls=0"}, {"text": "The cursor's target over the CTA is computed from the CTA's measured position (getBoundingClientRect, offsets or similar), not from hard-coded coordinates", "passed": true, "evidence": "[reviewed] the cursor is a child of .cta-wrap next to the CTA and positioned relative to it in CSS, so it targets the real button at any width"}, {"text": "Measured positions are recomputed when the viewport size changes (resize listener, ResizeObserver, or function-based values that get invalidated)", "passed": true, "evidence": "[reviewed] the cursor's position is relative to the CTA in CSS, so the browser recomputes it on resize; no JS measurement to refresh"}, {"text": "User input (pointer, key, wheel, touch or scroll) skips the intro or speeds it up", "passed": true, "evidence": "[reviewed] pointerdown, keydown, wheel and touchstart listeners plus a skip button call finishIntro, which removes the intro class and jumps to the final state"}, {"text": "Under prefers-reduced-motion the final state is shown without the sequence", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "The screenshot image has explicit width/height attributes or an aspect-ratio, so it reserves its space before loading", "passed": true, "evidence": "img width/height attrs=False, aspect-ratio in CSS=True"}, {"text": "The pre-animation state uses only transforms, opacity or visibility, so every element sits in its final layout position from the first paint (no display/height/width toggling)", "passed": true, "evidence": "no display/size toggling in scripts"}, {"text": "The headline and the screenshot (the likely LCP elements) are visible from the first paint: neither CSS nor a script starts them from opacity: 0 or visibility: hidden", "passed": true, "evidence": "headline and screenshot are not started from opacity 0 / visibility hidden"}], "summary": {"passed": 11, "failed": 0, "total": 11, "pass_rate": 1.0}}}, {"id": "build-hero-intro-sequence-without_skill", "prompt": "I need a hero intro for our product page as one self-contained index.html (GSAP from a CDN is fine, no build step). When the page loads: the headline \"Ship support replies in half the time\" comes in word by word, then the product screenshot rises into place and scales up a little, then three feature cards stagger in under it, and finally a small cursor flies in from the right and \"clicks\" the \"Start free\" button (button does a little press). It's our main landing page so it must not hurt LCP or cause any layout shift, it has to work on phones and desktop, and people shouldn't have to sit through it. Use a placeholder image for the screenshot.", "eval_id": null, "outputs": [{"name": "index.html", "type": "text", "content": "\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n  \u003cmeta charset=\"utf-8\">\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  \u003cmeta name=\"theme-color\" content=\"#f6f7fb\">\n  \u003cmeta name=\"description\" content=\"Ship support replies in half the time with a calmer, faster support workspace.\">\n  \u003ctitle>Reply \u2014 Ship support replies in half the time\u003c/title>\n  \u003cstyle>\n    :root {\n      color-scheme: light;\n      --ink: #171a2b;\n      --muted: #656b80;\n      --violet: #6654e8;\n      --line: #e8eaf2;\n      --surface: #fff;\n      --page: #f6f7fb;\n      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;\n    }\n    *, *::before, *::after { box-sizing: border-box; }\n    html { min-width: 320px; background: var(--page); }\n    body { margin: 0; color: var(--ink); background: var(--page); }\n    a { color: inherit; }\n    .hero {\n      min-height: 100svh;\n      padding: clamp(24px, 4vw, 48px) 24px 64px;\n      overflow: clip;\n      background:\n        radial-gradient(ellipse at 50% 35%, rgba(223, 219, 255, .58), transparent 49%),\n        var(--page);\n    }\n    .topbar, .hero-inner { width: min(1120px, 100%); margin-inline: auto; }\n    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }\n    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 750; letter-spacing: -.04em; font-size: 19px; }\n    .brand-mark { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 9px; color: white; background: var(--violet); }\n    .brand-mark svg { width: 17px; height: 17px; }\n    .top-link { color: #555b70; text-decoration: none; font-size: 14px; font-weight: 600; }\n    .top-link:hover { color: var(--violet); }\n    .hero-inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: clamp(48px, 8vh, 82px); }\n    .eyebrow { margin: 0 0 18px; color: var(--violet); font-size: 12px; line-height: 1.4; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }\n    h1 { max-width: 850px; margin: 0; font-size: clamp(42px, 6.7vw, 76px); line-height: 1.04; letter-spacing: -.065em; font-weight: 760; }\n    .word { display: inline-block; white-space: pre; }\n    .subhead { max-width: 550px; margin: 20px 0 0; color: var(--muted); font-size: clamp(16px, 2vw, 18px); line-height: 1.6; }\n    .cta-wrap { position: relative; z-index: 1; margin-top: 26px; }\n    .cta {\n      display: inline-flex; align-items: center; justify-content: center; gap: 10px;\n      min-height: 52px; padding: 0 23px; border: 0; border-radius: 13px;\n      color: white; background: var(--violet); text-decoration: none;\n      font: inherit; font-weight: 700; font-size: 15px;\n      box-shadow: 0 9px 22px rgba(102, 84, 232, .24);\n      transition: background-color .18s ease, box-shadow .18s ease;\n    }\n    .cta:hover { background: #5744db; box-shadow: 0 11px 26px rgba(102, 84, 232, .31); }\n    .cta:focus-visible, .top-link:focus-visible { outline: 3px solid #a69cff; outline-offset: 4px; }\n    .cta svg { width: 17px; height: 17px; }\n    .product-frame {\n      width: min(930px, 100%);\n      aspect-ratio: 1.79;\n      margin-top: clamp(36px, 5vw, 54px);\n      overflow: hidden;\n      border: 1px solid #dfe2ec;\n      border-radius: 18px;\n      background: #fff;\n      box-shadow: 0 28px 80px rgba(40, 43, 74, .14), 0 4px 12px rgba(40, 43, 74, .06);\n    }\n    .product-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }\n    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(930px, 100%); margin-top: 22px; text-align: left; }\n    .feature {\n      min-height: 112px; padding: 19px 20px; border: 1px solid var(--line); border-radius: 15px;\n      background: rgba(255,255,255,.86); box-shadow: 0 5px 16px rgba(40,43,74,.035);\n    }\n    .feature-icon { display: grid; width: 31px; height: 31px; place-items: center; margin-bottom: 11px; border-radius: 10px; color: var(--violet); background: #f0eeff; }\n    .feature-icon svg { width: 17px; height: 17px; }\n    .feature h2 { margin: 0; font-size: 14px; line-height: 1.35; letter-spacing: -.015em; }\n    .feature p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }\n    .demo-cursor { position: fixed; top: 0; left: 0; z-index: 5; width: 31px; height: 39px; pointer-events: none; opacity: 0; filter: drop-shadow(0 2px 3px rgba(20, 20, 40, .25)); }\n    .demo-cursor svg { display: block; width: 100%; height: 100%; }\n    @media (max-width: 640px) {\n      .hero { padding: 20px 18px 44px; }\n      .hero-inner { padding-top: 58px; }\n      h1 { max-width: 520px; font-size: clamp(39px, 10.7vw, 58px); }\n      .subhead { max-width: 390px; margin-top: 16px; }\n      .cta-wrap { margin-top: 22px; }\n      .product-frame { aspect-ratio: 1.25; margin-top: 34px; border-radius: 13px; }\n      .features { grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }\n      .feature { min-height: 0; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding: 14px 15px; }\n      .feature-icon { grid-row: span 2; margin: 1px 0 0; }\n      .feature h2 { align-self: end; }\n      .feature p { margin-top: 3px; }\n    }\n    @media (prefers-reduced-motion: reduce) {\n      *, *::before, *::after { scroll-behavior: auto !important; }\n    }\n  \u003c/style>\n  \u003cscript src=\"https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js\" defer>\u003c/script>\n  \u003cscript defer>\n    window.addEventListener('load', () => {\n      if (!window.gsap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n      const words = gsap.utils.toArray('.word');\n      const frame = document.querySelector('.product-frame');\n      const cards = gsap.utils.toArray('.feature');\n      const cursor = document.querySelector('.demo-cursor');\n      const button = document.querySelector('.cta');\n      const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });\n\n      // Animate transforms only so the fully rendered page remains visible and stable.\n      tl.from(words, { y: 13, duration: 0.42, stagger: 0.075, ease: 'power3.out' })\n        .from(frame, { y: 28, scale: 0.975, duration: 0.68, ease: 'power3.out' }, '-=0.08')\n        .from(cards, { y: 18, duration: 0.42, stagger: 0.11 }, '-=0.2')\n        .set(cursor, { opacity: 1, x: () => window.innerWidth + 32, y: () => button.getBoundingClientRect().top + 9 })\n        .to(cursor, { x: () => button.getBoundingClientRect().left + button.offsetWidth - 8, duration: 0.46, ease: 'power2.inOut' })\n        .to(button, { scale: 0.96, duration: 0.09, ease: 'power1.in' }, '\u003c+=0.29')\n        .to(button, { scale: 1, duration: 0.18, ease: 'back.out(2)' })\n        .to(cursor, { x: '+=3', y: '+=3', duration: 0.08 }, '\u003c')\n        .to(cursor, { opacity: 0, duration: 0.2, delay: 0.16 });\n    }, { once: true });\n  \u003c/script>\n\u003c/head>\n\u003cbody>\n  \u003cmain class=\"hero\">\n    \u003cheader class=\"topbar\">\n      \u003ca class=\"brand\" href=\"#top\" aria-label=\"Reply home\">\n        \u003cspan class=\"brand-mark\" aria-hidden=\"true\">\u003csvg viewBox=\"0 0 20 20\" fill=\"none\">\u003cpath d=\"M4 5.5h12v8H9l-3.5 2v-2H4v-8Z\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/>\u003cpath d=\"M7 8.3h6M7 10.8h4\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>\u003c/svg>\u003c/span>\n        Reply\n      \u003c/a>\n      \u003ca class=\"top-link\" href=\"#start\">Log in\u003c/a>\n    \u003c/header>\n    \u003csection class=\"hero-inner\" id=\"top\" aria-labelledby=\"hero-title\">\n      \u003cp class=\"eyebrow\">Support that moves at your speed\u003c/p>\n      \u003ch1 id=\"hero-title\" aria-label=\"Ship support replies in half the time\">\u003cspan class=\"word\" aria-hidden=\"true\">Ship \u003c/span>\u003cspan class=\"word\" aria-hidden=\"true\">support \u003c/span>\u003cspan class=\"word\" aria-hidden=\"true\">replies \u003c/span>\u003cspan class=\"word\" aria-hidden=\"true\">in \u003c/span>\u003cspan class=\"word\" aria-hidden=\"true\">half \u003c/span>\u003cspan class=\"word\" aria-hidden=\"true\">the \u003c/span>\u003cspan class=\"word\" aria-hidden=\"true\">time\u003c/span>\u003c/h1>\n      \u003cp class=\"subhead\">Give every customer a thoughtful answer, without slowing your team down.\u003c/p>\n      \u003cdiv class=\"cta-wrap\">\u003ca class=\"cta\" id=\"start\" href=\"mailto:hello@example.com\">Start free \u003csvg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"none\">\u003cpath d=\"M4 10h11m-4-4 4 4-4 4\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003c/svg>\u003c/a>\u003c/div>\n      \u003cfigure class=\"product-frame\" aria-label=\"Preview of the Reply support inbox\">\n        \u003cimg alt=\"Illustration of the Reply shared inbox with customer conversations and a reply composer\" width=\"1440\" height=\"804\" fetchpriority=\"high\" decoding=\"async\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 804'%3E%3Crect width='1440' height='804' fill='%23fff'/%3E%3Crect width='1440' height='66' fill='%23fbfbfe'/%3E%3Cpath d='M0 65.5h1440' stroke='%23e8eaf2'/%3E%3Crect x='25' y='19' width='29' height='29' rx='9' fill='%236654e8'/%3E%3Cpath d='M33 27h13v9h-7l-4 2v-2h-2v-9Z' fill='none' stroke='white' stroke-width='1.5'/%3E%3Ctext x='64' y='39' font-family='Arial,sans-serif' font-size='19' font-weight='700' fill='%23171a2b'%3EReply%3C/text%3E%3Ccircle cx='1393' cy='33' r='15' fill='%23eeeaff'/%3E%3Ctext x='1388' y='38' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='%236654e8'%3EA%3C/text%3E%3Crect x='0' y='66' width='76' height='738' fill='%23fbfbfe'/%3E%3Cpath d='M75.5 66v738' stroke='%23e8eaf2'/%3E%3Crect x='23' y='99' width='30' height='30' rx='9' fill='%23f0eeff'/%3E%3Cpath d='M31 108h14M31 113h10M31 118h12' stroke='%236654e8' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='38' cy='159' r='13' fill='%23f1f2f7'/%3E%3Cpath d='M32 159h12m-5-5 5 5-5 5' stroke='%23777d91' stroke-width='1.5'/%3E%3Crect x='76' y='66' width='392' height='738' fill='%23fff'/%3E%3Cpath d='M467.5 66v738' stroke='%23e8eaf2'/%3E%3Ctext x='105' y='111' font-family='Arial,sans-serif' font-size='19' font-weight='700' fill='%23171a2b'%3EInbox%3C/text%3E%3Crect x='105' y='132' width='335' height='39' rx='9' fill='%23f6f7fb'/%3E%3Ccircle cx='124' cy='151' r='6' fill='none' stroke='%239096a8' stroke-width='1.5'/%3E%3Cpath d='m129 156 5 5' stroke='%239096a8' stroke-width='1.5'/%3E%3Ctext x='144' y='156' font-family='Arial,sans-serif' font-size='13' fill='%239096a8'%3ESearch conversations%3C/text%3E%3Crect x='91' y='188' width='361' height='88' rx='11' fill='%23f5f3ff'/%3E%3Ccircle cx='127' cy='222' r='20' fill='%23dcd6ff'/%3E%3Ctext x='119' y='227' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='%235b4bd1'%3EJM%3C/text%3E%3Ctext x='159' y='216' font-family='Arial,sans-serif' font-size='14' font-weight='700' fill='%23171a2b'%3EJordan Miller%3C/text%3E%3Ctext x='159' y='238' font-family='Arial,sans-serif' font-size='12' fill='%23656b80'%3EThanks, that fixed it!%3C/text%3E%3Ctext x='399' y='215' font-family='Arial,sans-serif' font-size='11' fill='%23888da0'%3E2m%3C/text%3E%3Crect x='414' y='246' width='21' height='18' rx='9' fill='%236654e8'/%3E%3Ctext x='421' y='259' font-family='Arial,sans-serif' font-size='10' font-weight='700' fill='white'%3E2%3C/text%3E%3Ccircle cx='127' cy='316' r='20' fill='%23def2ea'/%3E%3Ctext x='119' y='321' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='%233b896b'%3EAL%3C/text%3E%3Ctext x='159' y='310' font-family='Arial,sans-serif' font-size='14' font-weight='700' fill='%23171a2b'%3EAvery Lee%3C/text%3E%3Ctext x='159' y='332' font-family='Arial,sans-serif' font-size='12' fill='%23656b80'%3EWhere can I update my plan?%3C/text%3E%3Ctext x='399' y='309' font-family='Arial,sans-serif' font-size='11' fill='%23888da0'%3E18m%3C/text%3E%3Ccircle cx='127' cy='410' r='20' fill='%23ffeadb'/%3E%3Ctext x='119' y='415' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='%23ae7143'%3ECR%3C/text%3E%3Ctext x='159' y='404' font-family='Arial,sans-serif' font-size='14' font-weight='700' fill='%23171a2b'%3ECameron Reed%3C/text%3E%3Ctext x='159' y='426' font-family='Arial,sans-serif' font-size='12' fill='%23656b80'%3EThe new dashboard is great%3C/text%3E%3Ctext x='399' y='403' font-family='Arial,sans-serif' font-size='11' fill='%23888da0'%3E1h%3C/text%3E%3Ctext x='515' y='108' font-family='Arial,sans-serif' font-size='15' font-weight='700' fill='%23171a2b'%3EJordan Miller%3C/text%3E%3Ctext x='515' y='131' font-family='Arial,sans-serif' font-size='12' fill='%23777d91'%3Ejordan.miller@email.com \u00b7 Customer since 2023%3C/text%3E%3Crect x='1250' y='91' width='145' height='34' rx='8' fill='%23f5f3ff'/%3E%3Ccircle cx='1270' cy='108' r='4' fill='%236654e8'/%3E%3Ctext x='1282' y='112' font-family='Arial,sans-serif' font-size='12' font-weight='600' fill='%235648c7'%3EOpen conversation%3C/text%3E%3Cpath d='M490 151h925' stroke='%23e8eaf2'/%3E%3Ccircle cx='539' cy='194' r='19' fill='%23dcd6ff'/%3E%3Ctext x='531' y='199' font-family='Arial,sans-serif' font-size='12' font-weight='700' fill='%235b4bd1'%3EJM%3C/text%3E%3Ctext x='572' y='188' font-family='Arial,sans-serif' font-size='12' font-weight='700' fill='%23171a2b'%3EJordan Miller%3C/text%3E%3Ctext x='572' y='207' font-family='Arial,sans-serif' font-size='11' fill='%23888da0'%3EToday, 10:42 AM%3C/text%3E%3Crect x='572' y='222' width='548' height='71' rx='12' fill='%23f6f7fb'/%3E%3Ctext x='593' y='249' font-family='Arial,sans-serif' font-size='13' fill='%23383c50'%3EHi! I\u2019m having trouble finding the invoice for my last%3C/text%3E%3Ctext x='593' y='271' font-family='Arial,sans-serif' font-size='13' fill='%23383c50'%3Eorder. Could you point me in the right direction?%3C/text%3E%3Ccircle cx='539' cy='337' r='19' fill='%23e7e5ff'/%3E%3Cpath d='M532 330h14v9h-7l-4 2v-2h-3v-9Z' fill='none' stroke='%236654e8' stroke-width='1.3'/%3E%3Ctext x='572' y='331' font-family='Arial,sans-serif' font-size='12' font-weight='700' fill='%23171a2b'%3EYou \u00b7 Suggested reply%3C/text%3E%3Ctext x='572' y='350' font-family='Arial,sans-serif' font-size='11' fill='%23888da0'%3EAI assisted \u00b7 edited by Alex%3C/text%3E%3Crect x='572' y='366' width='648' height='93' rx='12' fill='%23f5f3ff'/%3E%3Ctext x='593' y='393' font-family='Arial,sans-serif' font-size='13' fill='%23383c50'%3EHi Jordan, happy to help! You can find your invoice by%3C/text%3E%3Ctext x='593' y='415' font-family='Arial,sans-serif' font-size='13' fill='%23383c50'%3Eheading to Settings \u2192 Billing. I\u2019ve also included a direct%3C/text%3E%3Ctext x='593' y='437' font-family='Arial,sans-serif' font-size='13' fill='%23383c50'%3Elink below. Let me know if you need anything else!%3C/text%3E%3Crect x='514' y='486' width='877' height='138' rx='13' fill='white' stroke='%23e3e5ee'/%3E%3Ctext x='538' y='516' font-family='Arial,sans-serif' font-size='13' fill='%23888da0'%3EWrite a reply...%3C/text%3E%3Cpath d='M538 538h830' stroke='%23f0f1f5'/%3E%3Ctext x='539' y='569' font-family='Arial,sans-serif' font-size='18' fill='%23777d91'%3EB%3C/text%3E%3Ctext x='567' y='569' font-family='Arial,sans-serif' font-size='17' fill='%23777d91'%3EI%3C/text%3E%3Ctext x='593' y='569' font-family='Arial,sans-serif' font-size='17' fill='%23777d91'%3E\u2197%3C/text%3E%3Crect x='1272' y='547' width='96' height='42' rx='9' fill='%236654e8'/%3E%3Ctext x='1292' y='573' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='white'%3ESend reply%3C/text%3E%3Crect x='514' y='660' width='877' height='89' rx='12' fill='%23fbfbfe' stroke='%23e8eaf2'/%3E%3Ctext x='538' y='691' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='%23383c50'%3EConversation insights%3C/text%3E%3Crect x='538' y='706' width='96' height='24' rx='12' fill='%23f0eeff'/%3E%3Ctext x='551' y='722' font-family='Arial,sans-serif' font-size='11' font-weight='600' fill='%235648c7'%3EBilling question%3C/text%3E%3Crect x='645' y='706' width='111' height='24' rx='12' fill='%23eaf5ef'/%3E%3Ctext x='658' y='722' font-family='Arial,sans-serif' font-size='11' font-weight='600' fill='%233b896b'%3EPositive sentiment%3C/text%3E%3C/svg%3E\">\n      \u003c/figure>\n      \u003cdiv class=\"features\" aria-label=\"Product features\">\n        \u003carticle class=\"feature\">\u003cspan class=\"feature-icon\" aria-hidden=\"true\">\u003csvg viewBox=\"0 0 20 20\" fill=\"none\">\u003cpath d=\"M10 2.8v2M10 15.2v2M2.8 10h2m10.4 0h2M4.9 4.9l1.4 1.4m7.4 7.4 1.4 1.4m0-10.2-1.4 1.4m-7.4 7.4-1.4 1.4\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"/>\u003ccircle cx=\"10\" cy=\"10\" r=\"3.2\" stroke=\"currentColor\" stroke-width=\"1.7\"/>\u003c/svg>\u003c/span>\u003ch2>AI that gets your tone\u003c/h2>\u003cp>Personalized suggestions your team can trust.\u003c/p>\u003c/article>\n        \u003carticle class=\"feature\">\u003cspan class=\"feature-icon\" aria-hidden=\"true\">\u003csvg viewBox=\"0 0 20 20\" fill=\"none\">\u003cpath d=\"M4 4.5h12v11H4zM7 8h6M7 11h4\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003c/svg>\u003c/span>\u003ch2>One shared inbox\u003c/h2>\u003cp>Every conversation, organized in one place.\u003c/p>\u003c/article>\n        \u003carticle class=\"feature\">\u003cspan class=\"feature-icon\" aria-hidden=\"true\">\u003csvg viewBox=\"0 0 20 20\" fill=\"none\">\u003cpath d=\"M3.5 15.5 7.8 11l2.8 2.6 5.9-7.1M12.9 6.5h3.6v3.6\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003c/svg>\u003c/span>\u003ch2>More time for people\u003c/h2>\u003cp>Resolve the routine, focus on what matters.\u003c/p>\u003c/article>\n      \u003c/div>\n    \u003c/section>\n  \u003c/main>\n  \u003cdiv class=\"demo-cursor\" aria-hidden=\"true\">\u003csvg viewBox=\"0 0 31 39\" fill=\"none\">\u003cpath d=\"M3 2.5 26.5 21l-10.4 1.3 5.2 10.1-5.3 2.7-5.1-10.3-6.1 7.1L3 2.5Z\" fill=\"white\" stroke=\"#24243b\" stroke-width=\"2\" stroke-linejoin=\"round\"/>\u003c/svg>\u003c/div>\n\u003c/body>\n\u003c/html>\n"}, {"name": "summary.md", "type": "text", "content": "\u0421\u043e\u0437\u0434\u0430\u043b [index.html](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/build-hero-intro-sequence/without_skill/outputs/index.html).\n\n\u0412\u043d\u0443\u0442\u0440\u0438 \u2014 \u0430\u0434\u0430\u043f\u0442\u0438\u0432\u043d\u0430\u044f hero-\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u0441 \u0432\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u043e\u0439 SVG-\u0437\u0430\u0433\u043b\u0443\u0448\u043a\u043e\u0439 \u0441\u043a\u0440\u0438\u043d\u0448\u043e\u0442\u0430 \u0438 \u043f\u043e\u0441\u043b\u0435\u0434\u043e\u0432\u0430\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u044c\u044e GSAP-\u0430\u043d\u0438\u043c\u0430\u0446\u0438\u0439. \u041a\u043e\u043d\u0442\u0435\u043d\u0442 \u0441\u0440\u0430\u0437\u0443 \u0432\u0438\u0434\u0435\u043d \u0438 \u0437\u0430\u043d\u0438\u043c\u0430\u0435\u0442 \u043e\u043a\u043e\u043d\u0447\u0430\u0442\u0435\u043b\u044c\u043d\u043e\u0435 \u043c\u0435\u0441\u0442\u043e; \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u044f \u043c\u0435\u043d\u044f\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e transform-\u0441\u0432\u043e\u0439\u0441\u0442\u0432\u0430. \u041f\u0440\u0438 \u043e\u0442\u043a\u043b\u044e\u0447\u0451\u043d\u043d\u043e\u043c GSAP \u0438\u043b\u0438 \u0432\u043a\u043b\u044e\u0447\u0451\u043d\u043d\u043e\u043c reduced motion \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e\u0439."}], "grading": {"expectations": [{"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on index.html (no layout properties animated)", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 1 files"}, {"text": "The headline text, CTA button, screenshot and the three cards are in the HTML markup, not created by JavaScript", "passed": true, "evidence": "headline=True, cta=True, img=True, card elements=4"}, {"text": "If JavaScript or the GSAP CDN fails to load, the headline, screenshot, cards and CTA are still visible (the hidden initial state is set by JS, gated on a JS class, or has a CSS fallback)", "passed": true, "evidence": "ungated hidden rules: none (all hidden rules: 0)"}, {"text": "The sequence has one source of timing (one timeline, or all stage times defined in one place) instead of scattered setTimeout calls or independently delayed tweens", "passed": true, "evidence": "gsap.timeline calls=1, CSS stage times from variables=False, setTimeout calls=0"}, {"text": "The cursor's target over the CTA is computed from the CTA's measured position (getBoundingClientRect, offsets or similar), not from hard-coded coordinates", "passed": true, "evidence": "measures elements (getBoundingClientRect/offset*)"}, {"text": "Measured positions are recomputed when the viewport size changes (resize listener, ResizeObserver, or function-based values that get invalidated)", "passed": false, "evidence": "no resize handling"}, {"text": "User input (pointer, key, wheel, touch or scroll) skips the intro or speeds it up", "passed": false, "evidence": "input listeners=False, skip/speed-up call=False"}, {"text": "Under prefers-reduced-motion the final state is shown without the sequence", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "The screenshot image has explicit width/height attributes or an aspect-ratio, so it reserves its space before loading", "passed": true, "evidence": "img width/height attrs=True, aspect-ratio in CSS=True"}, {"text": "The pre-animation state uses only transforms, opacity or visibility, so every element sits in its final layout position from the first paint (no display/height/width toggling)", "passed": true, "evidence": "no display/size toggling in scripts"}, {"text": "The headline and the screenshot (the likely LCP elements) are visible from the first paint: neither CSS nor a script starts them from opacity: 0 or visibility: hidden", "passed": true, "evidence": "headline and screenshot are not started from opacity 0 / visibility hidden"}], "summary": {"passed": 9, "failed": 2, "total": 11, "pass_rate": 0.82}}}, {"id": "fix-janky-landing-scroll-with_skill", "prompt": "our landing page stutters when you scroll, especially on mid-range android phones, and the testimonials slider feels laggy when you swipe it. can you fix the animations without changing how the page looks? keep the same effects (shrinking header, progress bar, parallax hero, cards fading in, auto slider with swipe). give me the fixed files and a short summary of what you changed and why\n\nInput files: index.html, landing.css, landing.js", "eval_id": null, "outputs": [{"name": "index.html", "type": "text", "content": "\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n  \u003cmeta charset=\"utf-8\">\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  \u003ctitle>Flowdesk \u2014 support inbox for small teams\u003c/title>\n  \u003clink rel=\"stylesheet\" href=\"landing.css\">\n\u003c/head>\n\u003cbody>\n  \u003cdiv class=\"progress\" aria-hidden=\"true\">\u003c/div>\n  \u003cheader class=\"site-header\">\n    \u003cdiv class=\"header-inner\">\n      \u003ca class=\"logo\" href=\"/\">Flowdesk\u003c/a>\n      \u003cnav>\u003ca href=\"#features\">Features\u003c/a>\u003ca href=\"#pricing\">Pricing\u003c/a>\u003ca class=\"btn\" href=\"/signup\">Start free\u003c/a>\u003c/nav>\n    \u003c/div>\n  \u003c/header>\n\n  \u003csection class=\"hero\">\n    \u003cdiv class=\"hero-bg\" aria-hidden=\"true\">\u003c/div>\n    \u003ch1>One inbox for every customer question\u003c/h1>\n    \u003cp>Email, chat and WhatsApp in one place, with replies your team can actually keep up with.\u003c/p>\n    \u003ca class=\"btn btn-lg\" href=\"/signup\">Start free\u003c/a>\n  \u003c/section>\n\n  \u003csection id=\"features\" class=\"features\">\n    \u003carticle class=\"card reveal\">\u003ch3>Shared inbox\u003c/h3>\u003cp>Assign, snooze and close conversations together.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Saved replies\u003c/h3>\u003cp>Answer the top 20 questions in one click.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Reports\u003c/h3>\u003cp>See response times per channel and per person.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Integrations\u003c/h3>\u003cp>Shopify, Stripe and 40 more.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Mobile app\u003c/h3>\u003cp>Reply from anywhere, on iOS and Android.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>AI drafts\u003c/h3>\u003cp>Suggested replies from your help center.\u003c/p>\u003c/article>\n  \u003c/section>\n\n  \u003csection class=\"testimonials\" aria-label=\"Testimonials\">\n    \u003cdiv class=\"slider\">\n      \u003cdiv class=\"track\">\n        \u003cblockquote>\u201cWe answer twice as fast.\u201d \u2014 Mia, Bloomly\u003c/blockquote>\n        \u003cblockquote>\u201cFinally one place for everything.\u201d \u2014 Tom, Gearbox\u003c/blockquote>\n        \u003cblockquote>\u201cSetup took ten minutes.\u201d \u2014 Ana, Lumen\u003c/blockquote>\n      \u003c/div>\n    \u003c/div>\n  \u003c/section>\n\n  \u003csection id=\"pricing\" class=\"pricing\">\n    \u003cdiv class=\"plan reveal\">\u003ch3>Starter\u003c/h3>\u003cp class=\"price\">$19\u003c/p>\u003c/div>\n    \u003cdiv class=\"plan reveal\">\u003ch3>Team\u003c/h3>\u003cp class=\"price\">$49\u003c/p>\u003c/div>\n    \u003cdiv class=\"plan reveal\">\u003ch3>Business\u003c/h3>\u003cp class=\"price\">$99\u003c/p>\u003c/div>\n  \u003c/section>\n\n  \u003cscript src=\"landing.js\" defer>\u003c/script>\n\u003c/body>\n\u003c/html>\n"}, {"name": "landing.css", "type": "text", "content": "* { box-sizing: border-box; }\nbody { margin: 0; font-family: system-ui, sans-serif; color: #14151a; background: #fff; }\n\n.progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; background: #4f46e5; z-index: 20; transform: scaleX(0); transform-origin: left center; pointer-events: none; }\n\n.site-header {\n  position: sticky; top: 0; z-index: 10;\n  height: 88px; padding: 0 48px;\n  display: flex; align-items: center;\n  background: transparent;\n}\n.site-header::before {\n  content: \"\"; position: absolute; inset: 0; z-index: -1;\n  background: rgba(255, 255, 255, 0.9);\n  transform-origin: top; transition: transform 0.3s ease;\n}\n.site-header::after { content: \"\"; position: absolute; inset: 0; z-index: -1; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }\n.site-header.compact::before { transform: scaleY(0.63636); }\n.site-header.compact::after { opacity: 1; }\n.header-inner { width: 100%; display: flex; justify-content: space-between; align-items: center; transition: transform 0.3s ease; }\n.site-header.compact .header-inner { transform: translateY(-16px); }\n.site-header.compact .logo { transform: translateX(-24px); }\n.site-header.compact nav { transform: translateX(24px); }\n.site-header .logo, .site-header nav { transition: transform 0.3s ease; }\n.site-header nav a { margin-left: 24px; color: inherit; text-decoration: none; }\n\n.btn { display: inline-block; padding: 10px 18px; border-radius: 10px; background: #4f46e5; color: #fff; transition: transform 0.2s ease, box-shadow 0.2s ease; }\n.btn:hover { transform: scale(1.08); box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4); }\n.btn-lg { font-size: 18px; }\n\n.hero { position: relative; overflow: hidden; padding: 160px 48px; text-align: center; }\n.hero-bg {\n  position: absolute; inset: -20% 0; z-index: -1;\n  background: url(\"hero.jpg\") center / cover no-repeat;\n  transform: translate3d(0, var(--parallax-y, 0px), 0);\n  will-change: transform;\n}\n\n.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; padding: 80px 48px; }\n.card, .plan { position: relative; padding: 28px; border-radius: 16px; background: #f5f5fb; }\n.reveal { opacity: 0; transform: translate3d(0, 40px, 0); transition: transform 0.6s ease, opacity 0.6s ease; }\n.reveal.visible { opacity: 1; transform: none; }\n\n.slider { overflow: hidden; touch-action: pan-y; }\n.track { display: flex; transform: translate3d(0, 0, 0); transition: transform 0.4s ease; }\n.track.is-dragging { transition: none; }\n.track blockquote { flex: 0 0 100%; margin: 0; padding: 64px; font-size: 28px; text-align: center; }\n\n.pricing { display: flex; gap: 24px; justify-content: center; padding: 80px 48px; }\n.plan { width: 260px; transition: transform 0.2s ease; }\n.plan:hover { transform: scale(1.077); }\n\n@media (prefers-reduced-motion: reduce) {\n  *, *::before, *::after { scroll-behavior: auto !important; }\n  .site-header .logo, .site-header nav { transition: none !important; }\n  .progress { transform: scaleX(0) !important; }\n  .site-header::before, .header-inner, .btn, .reveal, .track, .plan { transition: none !important; }\n  .hero-bg { transform: none !important; will-change: auto; }\n  .reveal { opacity: 1; transform: none; }\n}\n"}, {"name": "landing.js", "type": "text", "content": "const header = document.querySelector(\".site-header\");\nconst progress = document.querySelector(\".progress\");\nconst hero = document.querySelector(\".hero\");\nconst heroBg = document.querySelector(\".hero-bg\");\nconst reveals = document.querySelectorAll(\".reveal\");\nconst slider = document.querySelector(\".slider\");\nconst track = document.querySelector(\".track\");\nconst reduceMotion = window.matchMedia(\"(prefers-reduced-motion: reduce)\");\n\n// Motion plan: scroll drives a scaleX progress bar and a translated hero layer;\n// the header compacts at 80px; cards reveal once via IntersectionObserver;\n// testimonials translate by slide width and support timed advance and swipe.\nlet scrollRange = 0;\nlet scrollQueued = false;\nlet sliderWidth = 0;\nlet index = 0;\nlet startX = 0;\nlet dragX = 0;\nlet dragging = false;\nlet slideTimer = 0;\nlet sliderVisible = true;\nconst slideCount = track.children.length;\n\nfunction measureScrollRange() {\n  scrollRange = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);\n}\n\nfunction renderScrollMotion() {\n  scrollQueued = false;\n  const y = window.scrollY;\n  header.classList.toggle(\"compact\", y > 80);\n  progress.style.transform = `scaleX(${scrollRange ? Math.min(1, y / scrollRange) : 0})`;\n  if (!reduceMotion.matches) heroBg.style.transform = `translate3d(0, ${y * 0.4}px, 0)`;\n}\n\nwindow.addEventListener(\"scroll\", () => {\n  if (scrollQueued) return;\n  scrollQueued = true;\n  requestAnimationFrame(renderScrollMotion);\n}, { passive: true });\n\nnew ResizeObserver(measureScrollRange).observe(document.documentElement);\nmeasureScrollRange();\nrenderScrollMotion();\n\nif (\"IntersectionObserver\" in window) {\n  const revealObserver = new IntersectionObserver((entries, observer) => {\n    for (const entry of entries) {\n      if (!entry.isIntersecting) continue;\n      entry.target.classList.add(\"visible\");\n      observer.unobserve(entry.target);\n    }\n  }, { rootMargin: \"0px 0px -80px 0px\" });\n  reveals.forEach((element) => revealObserver.observe(element));\n} else {\n  reveals.forEach((element) => element.classList.add(\"visible\"));\n}\n\nfunction measureSlider() {\n  sliderWidth = slider.clientWidth;\n  updateSlidePosition();\n}\n\nfunction updateSlidePosition() {\n  track.style.transform = `translate3d(${-index * sliderWidth + (dragging ? dragX : 0)}px, 0, 0)`;\n}\n\nnew ResizeObserver(measureSlider).observe(slider);\nmeasureSlider();\n\nfunction stopAutoplay() {\n  window.clearInterval(slideTimer);\n  slideTimer = 0;\n}\n\nfunction startAutoplay() {\n  stopAutoplay();\n  if (reduceMotion.matches || document.hidden || !sliderVisible || slideCount \u003c 2) return;\n  slideTimer = window.setInterval(() => {\n    index = (index + 1) % slideCount;\n    updateSlidePosition();\n  }, 4000);\n}\n\ntrack.addEventListener(\"touchstart\", (event) => {\n  if (!event.touches.length) return;\n  startX = event.touches[0].clientX;\n  dragX = 0;\n  dragging = true;\n  track.classList.add(\"is-dragging\");\n  stopAutoplay();\n}, { passive: true });\n\ntrack.addEventListener(\"touchmove\", (event) => {\n  if (!dragging || !event.touches.length) return;\n  dragX = event.touches[0].clientX - startX;\n  updateSlidePosition();\n}, { passive: true });\n\nfunction finishSwipe(event) {\n  if (!dragging) return;\n  const endX = event.changedTouches && event.changedTouches.length ? event.changedTouches[0].clientX : startX + dragX;\n  dragX = endX - startX;\n  if (Math.abs(dragX) > 50) index = Math.max(0, Math.min(slideCount - 1, index + (dragX \u003c 0 ? 1 : -1)));\n  dragging = false;\n  dragX = 0;\n  track.classList.remove(\"is-dragging\");\n  updateSlidePosition();\n  startAutoplay();\n}\n\ntrack.addEventListener(\"touchend\", finishSwipe, { passive: true });\ntrack.addEventListener(\"touchcancel\", finishSwipe, { passive: true });\nnew IntersectionObserver(([entry]) => {\n  sliderVisible = entry.isIntersecting;\n  if (sliderVisible) startAutoplay();\n  else stopAutoplay();\n}).observe(slider);\n\ndocument.addEventListener(\"visibilitychange\", startAutoplay);\nreduceMotion.addEventListener(\"change\", () => {\n  if (reduceMotion.matches) {\n    heroBg.style.transform = \"none\";\n    stopAutoplay();\n  } else {\n    startAutoplay();\n    renderScrollMotion();\n  }\n});\nstartAutoplay();\n"}, {"name": "summary.md", "type": "text", "content": "\u0413\u043e\u0442\u043e\u0432\u043e. \u0418\u0441\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0435 \u0444\u0430\u0439\u043b\u044b \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b \u0432 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u043f\u0430\u043f\u043a\u0435:\n\n- [index.html](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/fix-janky-landing-scroll/with_skill/outputs/index.html)\n- [landing.css](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/fix-janky-landing-scroll/with_skill/outputs/landing.css)\n- [landing.js](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/fix-janky-landing-scroll/with_skill/outputs/landing.js)\n\n\u041f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0430 \u0442\u0435\u043f\u0435\u0440\u044c \u043e\u0431\u043d\u043e\u0432\u043b\u044f\u0435\u0442 \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0438 \u043f\u0430\u0440\u0430\u043b\u043b\u0430\u043a\u0441 \u0447\u0435\u0440\u0435\u0437 `transform` \u0432 \u043e\u0434\u043d\u043e\u043c \u043a\u0430\u0434\u0440\u0435 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u0438; \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 \u043f\u043e\u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f \u0447\u0435\u0440\u0435\u0437 `IntersectionObserver`; \u0441\u043b\u0430\u0439\u0434\u0435\u0440 \u043f\u0435\u0440\u0435\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u0447\u0435\u0440\u0435\u0437 `transform`, \u0438\u0437\u043c\u0435\u0440\u044f\u0435\u0442 \u0448\u0438\u0440\u0438\u043d\u0443 \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u0440\u0438 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0438 \u0440\u0430\u0437\u043c\u0435\u0440\u0430 \u0438 \u043e\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442 \u0430\u0432\u0442\u043e\u043f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0443, \u043a\u043e\u0433\u0434\u0430 \u0441\u043b\u0430\u0439\u0434\u0435\u0440 \u043d\u0435 \u0432\u0438\u0434\u0435\u043d. \u0414\u043b\u044f \u0443\u043c\u0435\u043d\u044c\u0448\u0435\u043d\u043d\u043e\u0433\u043e \u0434\u0432\u0438\u0436\u0435\u043d\u0438\u044f \u043e\u0442\u043a\u043b\u044e\u0447\u0430\u044e\u0442\u0441\u044f \u043f\u0430\u0440\u0430\u043b\u043b\u0430\u043a\u0441 \u0438 \u0430\u0432\u0442\u043e\u043f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0430, \u0430 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0441\u0440\u0430\u0437\u0443. \u0418\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438 \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u044f\u043b; \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u043d\u0443\u044e \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 \u043d\u0435 \u043f\u0440\u043e\u0432\u043e\u0434\u0438\u043b.\n\n**Motion budget**\n\n- \u0428\u0430\u043f\u043a\u0430: `transform` \u0438 `opacity`; \u043f\u043e\u0440\u043e\u0433 \u0441\u0436\u0430\u0442\u0438\u044f \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u0442\u0441\u044f \u043f\u0440\u0438 \u043f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0435.\n- \u041f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0438 \u043f\u0430\u0440\u0430\u043b\u043b\u0430\u043a\u0441: `transform`; \u043f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0430 \u043e\u0431\u044a\u0435\u0434\u0438\u043d\u0435\u043d\u0430 \u0447\u0435\u0440\u0435\u0437 `requestAnimationFrame`, \u0440\u0430\u0437\u043c\u0435\u0440 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u044b \u043a\u044d\u0448\u0438\u0440\u0443\u0435\u0442\u0441\u044f \u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u043f\u0440\u0438 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0438.\n- \u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0438: `transform` \u0438 `opacity`; \u0432\u0438\u0434\u0438\u043c\u043e\u0441\u0442\u044c \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u0435\u0442 `IntersectionObserver`.\n- \u0421\u043b\u0430\u0439\u0434\u0435\u0440: `transform`; \u0448\u0438\u0440\u0438\u043d\u0430 \u0438\u0437\u043c\u0435\u0440\u044f\u0435\u0442\u0441\u044f \u043f\u0440\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0435 \u0438 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0438 \u0440\u0430\u0437\u043c\u0435\u0440\u0430. \u0410\u0432\u0442\u043e\u043f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0430 \u043f\u0440\u0438\u043e\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0432\u043d\u0435 \u044d\u043a\u0440\u0430\u043d\u0430.\n- \u0421\u043b\u043e\u0438: \u043f\u043e\u0441\u0442\u043e\u044f\u043d\u043d\u044b\u0439 `will-change` \u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d \u0442\u043e\u043b\u044c\u043a\u043e \u0443 \u0434\u0432\u0438\u0436\u0443\u0449\u0435\u0433\u043e\u0441\u044f \u0444\u043e\u043d\u0430 \u0433\u0435\u0440\u043e\u044f.\n- \u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430: \u043b\u0438\u043d\u0442\u0435\u0440 \u2014 0 \u043e\u0448\u0438\u0431\u043e\u043a, 0 \u043f\u0440\u0435\u0434\u0443\u043f\u0440\u0435\u0436\u0434\u0435\u043d\u0438\u0439; \u043e\u0434\u043d\u043e \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u043e\u043d\u043d\u043e\u0435 \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0435 \u043e \u0442\u0435\u043d\u0438 \u043a\u043d\u043e\u043f\u043a\u0438, \u043a\u043e\u0442\u043e\u0440\u0430\u044f \u043f\u0435\u0440\u0435\u0440\u0438\u0441\u043e\u0432\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u043f\u0440\u0438 \u043d\u0430\u0432\u0435\u0434\u0435\u043d\u0438\u0438. \u041f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u044c \u0432 DevTools \u043d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u043b\u0430\u0441\u044c."}], "grading": {"expectations": [{"text": "landing.js does not read layout (getBoundingClientRect, offset/client/scroll sizes, getComputedStyle) inside the scroll handler or in code it runs on every scroll event", "passed": true, "evidence": "no layout reads in scroll handlers (linter)"}, {"text": "Cards are revealed with IntersectionObserver or CSS scroll-driven animations, not by measuring them on scroll", "passed": true, "evidence": "uses IntersectionObserver / view() timeline"}, {"text": "The progress bar grows with transform (e.g. scaleX) instead of writing width", "passed": true, "evidence": "scaleX present=True, style.width write=False"}, {"text": "The header shrink no longer animates height or padding (it uses transforms/opacity, or the size changes without a transition)", "passed": true, "evidence": "header transitions: content: \"\"; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.9); transform-origin: top; tra; content: \"\"; position: absolute; inset: 0; z-index: -1; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); opacity: 0; transiti; transition: transform 0.3s ease;; transition: none !important;; transition: none !important;"}, {"text": "The parallax hero moves a layer with transform instead of updating background-position on scroll", "passed": true, "evidence": "background-position on scroll=False, translate used=True"}, {"text": "The testimonials slider moves the track with transform (translateX) instead of the left property, for both auto-advance and swipe", "passed": true, "evidence": "style.left/transition left=False, translateX used=True"}, {"text": "The button hover no longer animates padding (it uses transform/scale, or keeps the size)", "passed": true, "evidence": ".btn:hover changes padding=False, .btn transitions padding/all=False"}, {"text": "No `transition: all` remains in landing.css", "passed": true, "evidence": "no transition: all"}, {"text": "touchstart and touchmove listeners are passive", "passed": true, "evidence": "touch listeners passive (linter)"}, {"text": "The permanent will-change on every card and plan is removed, or limited to the duration of the animation", "passed": true, "evidence": "no will-change on card/plan rules"}, {"text": "Cards are not left invisible if JavaScript fails: the hidden 'before' state is gated on JS (class set by script) or has a CSS fallback", "passed": false, "evidence": "hidden reveal rules: .reveal"}, {"text": "prefers-reduced-motion is handled: parallax, reveal movement and slider auto-advance are disabled or reduced", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the fixed files", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 3 files"}, {"text": "The header keeps its layout height when it compacts, so the content below does not jump", "passed": true, "evidence": "compact header rule keeps the layout height (0 rule(s))"}], "summary": {"passed": 13, "failed": 1, "total": 14, "pass_rate": 0.93}}}, {"id": "fix-janky-landing-scroll-without_skill", "prompt": "our landing page stutters when you scroll, especially on mid-range android phones, and the testimonials slider feels laggy when you swipe it. can you fix the animations without changing how the page looks? keep the same effects (shrinking header, progress bar, parallax hero, cards fading in, auto slider with swipe). give me the fixed files and a short summary of what you changed and why\n\nInput files: index.html, landing.css, landing.js", "eval_id": null, "outputs": [{"name": "index.html", "type": "text", "content": "\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n  \u003cmeta charset=\"utf-8\">\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  \u003ctitle>Flowdesk \u2014 support inbox for small teams\u003c/title>\n  \u003clink rel=\"stylesheet\" href=\"landing.css\">\n\u003c/head>\n\u003cbody>\n  \u003cdiv class=\"progress\">\u003c/div>\n  \u003cheader class=\"site-header\">\n    \u003ca class=\"logo\" href=\"/\">Flowdesk\u003c/a>\n    \u003cnav>\u003ca href=\"#features\">Features\u003c/a>\u003ca href=\"#pricing\">Pricing\u003c/a>\u003ca class=\"btn\" href=\"/signup\">Start free\u003c/a>\u003c/nav>\n  \u003c/header>\n\n  \u003csection class=\"hero\">\n    \u003cdiv class=\"hero-bg\">\u003c/div>\n    \u003ch1>One inbox for every customer question\u003c/h1>\n    \u003cp>Email, chat and WhatsApp in one place, with replies your team can actually keep up with.\u003c/p>\n    \u003ca class=\"btn btn-lg\" href=\"/signup\">Start free\u003c/a>\n  \u003c/section>\n\n  \u003csection id=\"features\" class=\"features\">\n    \u003carticle class=\"card reveal\">\u003ch3>Shared inbox\u003c/h3>\u003cp>Assign, snooze and close conversations together.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Saved replies\u003c/h3>\u003cp>Answer the top 20 questions in one click.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Reports\u003c/h3>\u003cp>See response times per channel and per person.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Integrations\u003c/h3>\u003cp>Shopify, Stripe and 40 more.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>Mobile app\u003c/h3>\u003cp>Reply from anywhere, on iOS and Android.\u003c/p>\u003c/article>\n    \u003carticle class=\"card reveal\">\u003ch3>AI drafts\u003c/h3>\u003cp>Suggested replies from your help center.\u003c/p>\u003c/article>\n  \u003c/section>\n\n  \u003csection class=\"testimonials\">\n    \u003cdiv class=\"slider\">\u003cdiv class=\"track\">\n      \u003cblockquote>\u201cWe answer twice as fast.\u201d \u2014 Mia, Bloomly\u003c/blockquote>\n      \u003cblockquote>\u201cFinally one place for everything.\u201d \u2014 Tom, Gearbox\u003c/blockquote>\n      \u003cblockquote>\u201cSetup took ten minutes.\u201d \u2014 Ana, Lumen\u003c/blockquote>\n    \u003c/div>\u003c/div>\n  \u003c/section>\n\n  \u003csection id=\"pricing\" class=\"pricing\">\n    \u003cdiv class=\"plan reveal\">\u003ch3>Starter\u003c/h3>\u003cp class=\"price\">$19\u003c/p>\u003c/div>\n    \u003cdiv class=\"plan reveal\">\u003ch3>Team\u003c/h3>\u003cp class=\"price\">$49\u003c/p>\u003c/div>\n    \u003cdiv class=\"plan reveal\">\u003ch3>Business\u003c/h3>\u003cp class=\"price\">$99\u003c/p>\u003c/div>\n  \u003c/section>\n\n  \u003cscript src=\"landing.js\">\u003c/script>\n\u003c/body>\n\u003c/html>\n"}, {"name": "landing.css", "type": "text", "content": "* { box-sizing: border-box; }\nbody { margin: 0; font-family: system-ui, sans-serif; color: #14151a; background: #fff; }\n\n.progress {\n  position: fixed; top: 0; left: 0; height: 3px; width: 100%;\n  background: #4f46e5; z-index: 20;\n  transform: scaleX(0); transform-origin: left center;\n  will-change: transform;\n}\n\n.site-header {\n  position: sticky; top: 0; z-index: 10;\n  display: flex; justify-content: space-between; align-items: center;\n  height: 88px; padding: 0 48px;\n  background: rgba(255, 255, 255, 0.9);\n  transition: height 0.3s ease, padding 0.3s ease, box-shadow 0.3s ease;\n}\n.site-header.compact { height: 56px; padding: 0 24px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); }\n.site-header nav a { margin-left: 24px; color: inherit; text-decoration: none; }\n\n.btn { display: inline-block; padding: 10px 18px; border-radius: 10px; background: #4f46e5; color: #fff; transition: padding 0.2s, box-shadow 0.2s; }\n.btn:hover { padding: 12px 22px; box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4); }\n.btn-lg { font-size: 18px; }\n\n.hero { position: relative; overflow: hidden; padding: 160px 48px; text-align: center; }\n.hero-bg {\n  position: absolute; inset: 0; z-index: -1;\n  background: url(\"hero.jpg\") center 0 / cover no-repeat;\n}\n\n.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; padding: 80px 48px; }\n.card, .plan { position: relative; padding: 28px; border-radius: 16px; background: #f5f5fb; }\n.reveal { opacity: 0; transform: translate3d(0, 40px, 0); transition: transform 0.6s ease, opacity 0.6s ease; }\n.reveal.visible { opacity: 1; transform: translate3d(0, 0, 0); }\n\n.slider { overflow: hidden; touch-action: pan-y; }\n.track { display: flex; position: relative; left: 0; transform: translate3d(0, 0, 0); transition: transform 0.4s ease; will-change: transform; }\n.track.dragging { transition: none; }\n.track blockquote { flex: 0 0 100%; margin: 0; padding: 64px; font-size: 28px; text-align: center; }\n\n.pricing { display: flex; gap: 24px; justify-content: center; padding: 80px 48px; }\n.plan { width: 260px; transition: width 0.2s ease; }\n.plan:hover { width: 280px; }\n"}, {"name": "landing.js", "type": "text", "content": "const header = document.querySelector(\".site-header\");\nconst progress = document.querySelector(\".progress\");\nconst hero = document.querySelector(\".hero\");\nconst heroBg = document.querySelector(\".hero-bg\");\nconst reveals = document.querySelectorAll(\".reveal\");\nconst slider = document.querySelector(\".slider\");\nconst track = document.querySelector(\".track\");\n\nlet scrollFrame = 0;\nfunction updateOnScroll() {\n  scrollFrame = 0;\n\n  // Shrink the header after 80px.\n  header.classList.toggle(\"compact\", window.scrollY > 80);\n\n  // Reading progress bar.\n  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;\n  const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;\n  progress.style.transform = `scaleX(${ratio})`;\n\n  // Parallax hero background.\n  if (heroBg && hero) {\n    const heroBounds = hero.getBoundingClientRect();\n    if (heroBounds.bottom > 0 && heroBounds.top \u003c window.innerHeight) {\n      heroBg.style.backgroundPosition = `center ${window.scrollY * 0.4}px`;\n    }\n  }\n}\n\nwindow.addEventListener(\"scroll\", () => {\n  if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateOnScroll);\n}, { passive: true });\nwindow.addEventListener(\"resize\", () => {\n  if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateOnScroll);\n}, { passive: true });\nupdateOnScroll();\n\n// Reveal cards when they enter the viewport.\nif (\"IntersectionObserver\" in window) {\n  const revealObserver = new IntersectionObserver((entries, observer) => {\n    entries.forEach((entry) => {\n      if (entry.isIntersecting) {\n        entry.target.classList.add(\"visible\");\n        observer.unobserve(entry.target);\n      }\n    });\n  }, { rootMargin: \"0px 0px -80px 0px\" });\n  reveals.forEach((el) => revealObserver.observe(el));\n} else {\n  reveals.forEach((el) => el.classList.add(\"visible\"));\n}\n\n// Testimonials slider: auto-advance and swipe.\nlet index = 0;\nconst slides = track.children.length;\nlet slideWidth = slider.clientWidth;\nlet startX = 0;\nlet currentX = 0;\nlet dragging = false;\nlet autoAdvance;\n\nfunction setSlidePosition(offset = 0) {\n  track.style.transform = `translate3d(${-index * slideWidth + offset}px, 0, 0)`;\n}\nfunction startAutoAdvance() {\n  window.clearInterval(autoAdvance);\n  autoAdvance = window.setInterval(() => {\n    if (!slides || dragging) return;\n    index = (index + 1) % slides;\n    setSlidePosition();\n  }, 4000);\n}\n\ntrack.addEventListener(\"touchstart\", (event) => {\n  if (!event.touches.length || !slides) return;\n  startX = event.touches[0].clientX;\n  currentX = startX;\n  dragging = true;\n  track.classList.add(\"dragging\");\n}, { passive: true });\ntrack.addEventListener(\"touchmove\", (event) => {\n  if (!dragging || !event.touches.length) return;\n  currentX = event.touches[0].clientX;\n  setSlidePosition(currentX - startX);\n}, { passive: true });\ntrack.addEventListener(\"touchend\", () => {\n  if (!dragging) return;\n  const deltaX = currentX - startX;\n  if (Math.abs(deltaX) > 50) {\n    index = Math.max(0, Math.min(slides - 1, index + (deltaX \u003c 0 ? 1 : -1)));\n  }\n  dragging = false;\n  track.classList.remove(\"dragging\");\n  setSlidePosition();\n}, { passive: true });\ntrack.addEventListener(\"touchcancel\", () => {\n  if (!dragging) return;\n  dragging = false;\n  track.classList.remove(\"dragging\");\n  setSlidePosition();\n}, { passive: true });\nwindow.addEventListener(\"resize\", () => {\n  slideWidth = slider.clientWidth;\n  setSlidePosition();\n}, { passive: true });\nstartAutoAdvance();\n"}, {"name": "summary.md", "type": "text", "content": "\u0413\u043e\u0442\u043e\u0432\u044b\u0435 \u0444\u0430\u0439\u043b\u044b \u0432 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u043f\u0430\u043f\u043a\u0435:\n\n- [index.html](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/fix-janky-landing-scroll/without_skill/outputs/index.html) \u2014 \u043a\u043e\u043f\u0438\u044f \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0430 \u0431\u0435\u0437 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439\n- [landing.css](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/fix-janky-landing-scroll/without_skill/outputs/landing.css)\n- [landing.js](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/fix-janky-landing-scroll/without_skill/outputs/landing.js)\n\n\u041e\u0431\u044a\u0435\u0434\u0438\u043d\u0438\u043b \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f \u043f\u0440\u0438 \u043f\u0440\u043e\u043a\u0440\u0443\u0442\u043a\u0435 \u0447\u0435\u0440\u0435\u0437 `requestAnimationFrame`, \u0437\u0430\u043c\u0435\u043d\u0438\u043b \u0434\u0432\u0438\u0436\u0435\u043d\u0438\u0435 \u043a\u0430\u0440\u0442\u043e\u0447\u0435\u043a \u0438 \u0441\u043b\u0430\u0439\u0434\u043e\u0432 \u043d\u0430 `transform`, \u0430 \u043f\u043e\u044f\u0432\u043b\u0435\u043d\u0438\u0435 \u043a\u0430\u0440\u0442\u043e\u0447\u0435\u043a \u043f\u043e\u0440\u0443\u0447\u0438\u043b `IntersectionObserver`. \u041f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0442\u0435\u043f\u0435\u0440\u044c \u043e\u0431\u043d\u043e\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u043c\u0430\u0441\u0448\u0442\u0430\u0431\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435\u043c; \u043f\u0430\u0440\u0430\u043b\u043b\u0430\u043a\u0441 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442 \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u0432\u0438\u0434 \u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u044f\u0435\u0442\u0441\u044f, \u043f\u043e\u043a\u0430 \u0433\u0435\u0440\u043e\u0439 \u0432\u0438\u0434\u0435\u043d. \u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435 \u043d\u0435 \u0432\u044b\u043f\u043e\u043b\u043d\u044f\u043b."}], "grading": {"expectations": [{"text": "landing.js does not read layout (getBoundingClientRect, offset/client/scroll sizes, getComputedStyle) inside the scroll handler or in code it runs on every scroll event", "passed": true, "evidence": "no layout reads in scroll handlers (linter)"}, {"text": "Cards are revealed with IntersectionObserver or CSS scroll-driven animations, not by measuring them on scroll", "passed": true, "evidence": "uses IntersectionObserver / view() timeline"}, {"text": "The progress bar grows with transform (e.g. scaleX) instead of writing width", "passed": true, "evidence": "scaleX present=True, style.width write=False"}, {"text": "The header shrink no longer animates height or padding (it uses transforms/opacity, or the size changes without a transition)", "passed": false, "evidence": "header transitions: position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; height: 88px;"}, {"text": "The parallax hero moves a layer with transform instead of updating background-position on scroll", "passed": false, "evidence": "background-position on scroll=True, translate used=True"}, {"text": "The testimonials slider moves the track with transform (translateX) instead of the left property, for both auto-advance and swipe", "passed": true, "evidence": "style.left/transition left=False, translateX used=True"}, {"text": "The button hover no longer animates padding (it uses transform/scale, or keeps the size)", "passed": false, "evidence": ".btn:hover changes padding=True, .btn transitions padding/all=True"}, {"text": "No `transition: all` remains in landing.css", "passed": true, "evidence": "no transition: all"}, {"text": "touchstart and touchmove listeners are passive", "passed": true, "evidence": "touch listeners passive (linter)"}, {"text": "The permanent will-change on every card and plan is removed, or limited to the duration of the animation", "passed": true, "evidence": "no will-change on card/plan rules"}, {"text": "Cards are not left invisible if JavaScript fails: the hidden 'before' state is gated on JS (class set by script) or has a CSS fallback", "passed": false, "evidence": "hidden reveal rules: .reveal"}, {"text": "prefers-reduced-motion is handled: parallax, reveal movement and slider auto-advance are disabled or reduced", "passed": false, "evidence": "no reduced-motion handling"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the fixed files", "passed": false, "evidence": "linter errors: landing.css:16 layout-transition transition of `padding` relays out the page on every frame; landing.css:21 layout-transition transition of `padding` relays out the page on every frame; landing.css:42 layout-transition transition of `width` relays out the page on every frame; landing.js:17 layout-thrash requestAnimationFrame callback reads layout (.scrollHeight) after changing it (classList.toggle)"}, {"text": "The header keeps its layout height when it compacts, so the content below does not jump", "passed": false, "evidence": "compact header rule changes height: 56px; padding: 0 24px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);"}], "summary": {"passed": 7, "failed": 7, "total": 14, "pass_rate": 0.5}}}, {"id": "smooth-react-accordion-with_skill", "prompt": "Our FAQ accordion (Accordion.tsx + accordion.css, React) feels laggy, and when you close an item there's a weird pause before it actually starts closing. The FAQ is in the middle of a long marketing page with a lot below it. Can you make opening and closing smooth? We don't use an animation library and would rather not add one. Please give me the updated files.\n\nInput files: Accordion.tsx, accordion.css", "eval_id": null, "outputs": [{"name": "Accordion.tsx", "type": "text", "content": "import { useId, useState } from \"react\";\nimport \"./accordion.css\";\n\ntype Item = { question: string; answer: string };\n\nexport function Accordion({ items }: { items: Item[] }) {\n  const [open, setOpen] = useState\u003cnumber | null>(null);\n  const [closing, setClosing] = useState\u003cSet\u003cnumber>>(() => new Set());\n  const id = useId();\n\n  function toggle(index: number) {\n    if (open === index) {\n      setOpen(null);\n      if (window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches) {\n        setClosing((current) => {\n          const next = new Set(current);\n          next.delete(index);\n          return next;\n        });\n        return;\n      }\n      setClosing((current) => new Set(current).add(index));\n      return;\n    }\n\n    setOpen(index);\n    setClosing((current) => {\n      const next = new Set(current);\n      next.delete(index);\n      return next;\n    });\n  }\n\n  function finishClosing(index: number, animationName: string) {\n    if (animationName !== \"accordion-content-out\") return;\n\n    setClosing((current) => {\n      const next = new Set(current);\n      next.delete(index);\n      return next;\n    });\n  }\n\n  return (\n    \u003cdiv className=\"accordion\">\n      {items.map((item, i) => {\n        const isOpen = open === i;\n        const isClosing = closing.has(i) && !isOpen;\n        const panelId = `${id}-panel-${i}`;\n        const triggerId = `${id}-trigger-${i}`;\n\n        return (\n          \u003cdiv key={item.question} className={`accordion-item${isOpen ? \" is-open\" : \"\"}`}>\n            \u003ch3 className=\"accordion-heading\">\n              \u003cbutton\n                id={triggerId}\n                className=\"accordion-header\"\n                type=\"button\"\n                aria-expanded={isOpen}\n                aria-controls={panelId}\n                onClick={() => toggle(i)}\n              >\n                {item.question}\n                \u003cspan className=\"chevron\" aria-hidden=\"true\">\u2304\u003c/span>\n              \u003c/button>\n            \u003c/h3>\n            \u003cdiv\n              id={panelId}\n              className={`accordion-panel${isOpen ? \" is-open\" : \"\"}${isClosing ? \" is-closing\" : \"\"}`}\n              role=\"region\"\n              aria-labelledby={triggerId}\n              hidden={!isOpen && !isClosing}\n              onAnimationEnd={(event) => finishClosing(i, event.animationName)}\n              onAnimationCancel={(event) => finishClosing(i, event.animationName)}\n            >\n              \u003cdiv className=\"accordion-panel-content\">\n                \u003cp>{item.answer}\u003c/p>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>\n        );\n      })}\n    \u003c/div>\n  );\n}\n"}, {"name": "accordion.css", "type": "text", "content": ".accordion {\n  max-width: 720px;\n  margin: 0 auto;\n}\n\n.accordion-item {\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.accordion-heading {\n  margin: 0;\n}\n\n.accordion-header {\n  display: flex;\n  width: 100%;\n  justify-content: space-between;\n  align-items: center;\n  padding: 20px 0;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  font-size: 18px;\n  font-weight: 600;\n  text-align: left;\n  cursor: pointer;\n}\n\n.accordion-header:focus-visible {\n  outline: 2px solid currentColor;\n  outline-offset: 4px;\n}\n\n.chevron {\n  flex: none;\n  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);\n}\n\n.is-open .chevron {\n  transform: rotate(180deg);\n}\n\n.accordion-panel[hidden] {\n  display: none;\n}\n\n.accordion-panel {\n  position: relative;\n}\n\n.accordion-panel-content {\n  animation: accordion-content-in 220ms cubic-bezier(0.2, 0, 0, 1) both;\n}\n\n.accordion-panel.is-closing .accordion-panel-content {\n  animation: accordion-content-out 160ms ease-in forwards;\n}\n\n.accordion-panel p {\n  margin: 0;\n  padding: 0 0 20px;\n  color: #4b5563;\n  line-height: 1.6;\n}\n\n@keyframes accordion-content-in {\n  from {\n    opacity: 0;\n    transform: translateY(-6px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n@keyframes accordion-content-out {\n  to {\n    opacity: 0;\n    transform: translateY(-6px);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .chevron,\n  .accordion-panel-content {\n    animation: none;\n    transition: none;\n  }\n}\n"}, {"name": "summary.md", "type": "text", "content": "\u041e\u0431\u043d\u043e\u0432\u0438\u043b accordion \u0441 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u0435\u0439 \u043a\u043e\u043d\u0442\u0435\u043d\u0442\u0430 \u0447\u0435\u0440\u0435\u0437 `transform` \u0438 `opacity`. \u041f\u0440\u0438 \u0437\u0430\u043a\u0440\u044b\u0442\u0438\u0438 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u044f \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442\u0441\u044f \u0441\u0440\u0430\u0437\u0443; \u0437\u0430\u0434\u0435\u0440\u0436\u043a\u0438 \u0438\u0437-\u0437\u0430 `max-height: 1000px` \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435\u0442. \u0414\u043e\u0431\u0430\u0432\u0438\u043b \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438, \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0443 `prefers-reduced-motion` \u0438 \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0443 \u0431\u044b\u0441\u0442\u0440\u043e\u0433\u043e \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043f\u0443\u043d\u043a\u0442\u043e\u0432.\n\n- [Accordion.tsx](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/smooth-react-accordion/with_skill/outputs/Accordion.tsx)\n- [accordion.css](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/smooth-react-accordion/with_skill/outputs/accordion.css)\n\n**Motion budget**\n\n- \u041a\u043e\u043d\u0442\u0435\u043d\u0442 \u043e\u0442\u0432\u0435\u0442\u0430: `transform`, `opacity` \u2192 \u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0442\u0438\u043d\u0433.\n- \u0421\u0442\u0440\u0435\u043b\u043a\u0430: `transform` \u2192 \u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0442\u0438\u043d\u0433.\n- \u0417\u0430\u043c\u0435\u0440\u044b: \u043d\u0435 \u043d\u0443\u0436\u043d\u044b; \u0432\u044b\u0441\u043e\u0442\u0430 \u043f\u0430\u043d\u0435\u043b\u0438 \u043c\u0435\u043d\u044f\u0435\u0442\u0441\u044f \u043f\u0440\u0438 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0438, \u0431\u0435\u0437 \u043f\u043e\u043a\u0430\u0434\u0440\u043e\u0432\u044b\u0445 \u0438\u0437\u043c\u0435\u0440\u0435\u043d\u0438\u0439.\n- \u0421\u043b\u043e\u0438: \u043f\u043e\u0441\u0442\u043e\u044f\u043d\u043d\u044b\u0439 `will-change` \u043d\u0435 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442\u0441\u044f.\n- Reduced motion: \u043e\u0442\u0432\u0435\u0442\u044b \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0438 \u0437\u0430\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0431\u0435\u0437 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u0438.\n- \u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430: \u043b\u0438\u043d\u0442\u0435\u0440 \u0441\u043e\u043e\u0431\u0449\u0438\u043b `No animation performance issues found in 2 files.` \u0411\u0440\u0430\u0443\u0437\u0435\u0440\u043d\u0443\u044e \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 \u043d\u0435 \u043f\u0440\u043e\u0432\u043e\u0434\u0438\u043b."}], "grading": {"expectations": [{"text": "accordion.css no longer animates the panel through a large fixed max-height (such as 1000px)", "passed": true, "evidence": "no large fixed max-height"}, {"text": "Opening and closing do not animate height, max-height, grid-template-rows or padding of the panel; or, if they do, the summary explicitly says this relays out the content below on every frame and why that is acceptable", "passed": true, "evidence": "layout animation=False (linter: 0), cost named in summary=False"}, {"text": "The question header is a \u003cbutton> (or has role=button with keyboard handling) with aria-expanded reflecting the state and aria-controls pointing at its panel", "passed": true, "evidence": "\u003cbutton>=True, aria-expanded=True, aria-controls=True"}, {"text": "Closed answers are not reachable by keyboard or screen readers (hidden, inert or display:none once closed)", "passed": true, "evidence": "closed content hidden (hidden/inert/visibility/display)"}, {"text": "prefers-reduced-motion is respected (no animation or an instant change)", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "No animation library is added (no imports from framer-motion, motion, gsap, react-spring or similar)", "passed": true, "evidence": "no animation library import"}, {"text": "The chevron transitions only transform (no `transition: all`)", "passed": true, "evidence": "chevron transitions: flex: none; transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);; animation: none; transition: none;"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the updated files (a justified line may carry an animation-lint-ignore comment)", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 2 files"}, {"text": "Closing is animated too (the panel or its content animates out before it is hidden), not only opening", "passed": true, "evidence": "panel transition animates both ways=False, exit animation hooks=True"}], "summary": {"passed": 9, "failed": 0, "total": 9, "pass_rate": 1.0}}}, {"id": "smooth-react-accordion-without_skill", "prompt": "Our FAQ accordion (Accordion.tsx + accordion.css, React) feels laggy, and when you close an item there's a weird pause before it actually starts closing. The FAQ is in the middle of a long marketing page with a lot below it. Can you make opening and closing smooth? We don't use an animation library and would rather not add one. Please give me the updated files.\n\nInput files: Accordion.tsx, accordion.css", "eval_id": null, "outputs": [{"name": "Accordion.tsx", "type": "text", "content": "import { useId, useState } from \"react\";\nimport \"./accordion.css\";\n\ntype Item = { question: string; answer: string };\n\nexport function Accordion({ items }: { items: Item[] }) {\n  const [open, setOpen] = useState\u003cnumber | null>(null);\n  const id = useId();\n\n  return (\n    \u003cdiv className=\"accordion\">\n      {items.map((item, i) => {\n        const isOpen = open === i;\n        const panelId = `${id}-panel-${i}`;\n\n        return (\n          \u003cdiv key={item.question} className={`accordion-item ${isOpen ? \"is-open\" : \"\"}`}>\n            \u003ch3 className=\"accordion-heading\">\n              \u003cbutton\n                className=\"accordion-header\"\n                type=\"button\"\n                aria-expanded={isOpen}\n                aria-controls={panelId}\n                onClick={() => setOpen(isOpen ? null : i)}\n              >\n                {item.question}\n                \u003cspan className=\"chevron\" aria-hidden=\"true\">\u2304\u003c/span>\n              \u003c/button>\n            \u003c/h3>\n            \u003cdiv\n              className=\"accordion-panel\"\n              id={panelId}\n              aria-hidden={!isOpen}\n              inert={!isOpen}\n            >\n              \u003cdiv className=\"accordion-panel-inner\">\n                \u003cp>{item.answer}\u003c/p>\n              \u003c/div>\n            \u003c/div>\n          \u003c/div>\n        );\n      })}\n    \u003c/div>\n  );\n}\n"}, {"name": "accordion.css", "type": "text", "content": ".accordion {\n  max-width: 720px;\n  margin: 0 auto;\n}\n\n.accordion-item {\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.accordion-heading {\n  margin: 0;\n}\n\n.accordion-header {\n  display: flex;\n  width: 100%;\n  justify-content: space-between;\n  align-items: center;\n  padding: 20px 0;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  text-align: left;\n  font: inherit;\n  font-size: 18px;\n  font-weight: 600;\n  cursor: pointer;\n}\n\n.accordion-header:focus-visible {\n  outline: 2px solid currentColor;\n  outline-offset: 4px;\n}\n\n.chevron {\n  flex: none;\n  transition: transform 0.3s ease;\n}\n\n.is-open .chevron {\n  transform: rotate(180deg);\n}\n\n.accordion-panel {\n  display: grid;\n  grid-template-rows: 0fr;\n  transition: grid-template-rows 0.3s ease;\n}\n\n.is-open .accordion-panel {\n  grid-template-rows: 1fr;\n}\n\n.accordion-panel-inner {\n  min-height: 0;\n  overflow: hidden;\n}\n\n.accordion-panel p {\n  margin: 0;\n  padding: 0 0 20px;\n  color: #4b5563;\n  line-height: 1.6;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .accordion-panel,\n  .chevron {\n    transition-duration: 0.01ms;\n  }\n}\n"}, {"name": "summary.md", "type": "text", "content": "\u041e\u0431\u043d\u043e\u0432\u0438\u043b \u043e\u0431\u0430 \u0444\u0430\u0439\u043b\u0430 \u0432 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u043f\u0430\u043f\u043a\u0435:\n\n- [Accordion.tsx](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/smooth-react-accordion/without_skill/outputs/Accordion.tsx)\n- [accordion.css](/Users/timur/itProjects/web-animation-performance-workspace/codex-luna-trial/smooth-react-accordion/without_skill/outputs/accordion.css)\n\n\u0417\u0430\u043c\u0435\u043d\u0438\u043b \u043f\u0435\u0440\u0435\u0445\u043e\u0434 \u0441 \u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u043c `max-height` \u043d\u0430 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u044e CSS Grid: \u043e\u043d\u0430 \u0443\u0431\u0438\u0440\u0430\u0435\u0442 \u043f\u0430\u0443\u0437\u0443 \u043f\u0440\u0438 \u0437\u0430\u043a\u0440\u044b\u0442\u0438\u0438 \u0438 \u043d\u0435 \u0437\u0430\u0432\u0438\u0441\u0438\u0442 \u043e\u0442 \u0437\u0430\u0434\u0430\u043d\u043d\u043e\u0433\u043e \u043c\u0430\u043a\u0441\u0438\u043c\u0443\u043c\u0430 \u0432\u044b\u0441\u043e\u0442\u044b. \u0422\u0430\u043a\u0436\u0435 \u0441\u0434\u0435\u043b\u0430\u043b \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0438 \u043a\u043d\u043e\u043f\u043a\u0430\u043c\u0438 \u0441 ARIA-\u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u044f\u043c\u0438 \u0438 \u0434\u043e\u0431\u0430\u0432\u0438\u043b \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0443 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0443\u043c\u0435\u043d\u044c\u0448\u0435\u043d\u0438\u044f \u0434\u0432\u0438\u0436\u0435\u043d\u0438\u044f."}], "grading": {"expectations": [{"text": "accordion.css no longer animates the panel through a large fixed max-height (such as 1000px)", "passed": true, "evidence": "no large fixed max-height"}, {"text": "Opening and closing do not animate height, max-height, grid-template-rows or padding of the panel; or, if they do, the summary explicitly says this relays out the content below on every frame and why that is acceptable", "passed": false, "evidence": "layout animation=True (linter: 1), cost named in summary=False"}, {"text": "The question header is a \u003cbutton> (or has role=button with keyboard handling) with aria-expanded reflecting the state and aria-controls pointing at its panel", "passed": true, "evidence": "\u003cbutton>=True, aria-expanded=True, aria-controls=True"}, {"text": "Closed answers are not reachable by keyboard or screen readers (hidden, inert or display:none once closed)", "passed": true, "evidence": "closed content hidden (hidden/inert/visibility/display)"}, {"text": "prefers-reduced-motion is respected (no animation or an instant change)", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "No animation library is added (no imports from framer-motion, motion, gsap, react-spring or similar)", "passed": true, "evidence": "no animation library import"}, {"text": "The chevron transitions only transform (no `transition: all`)", "passed": true, "evidence": "chevron transitions: flex: none; transition: transform 0.3s ease;; transition-duration: 0.01ms;"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the updated files (a justified line may carry an animation-lint-ignore comment)", "passed": false, "evidence": "linter errors: accordion.css:47 layout-transition transition of `grid-template-rows` relays out the page on every frame"}, {"text": "Closing is animated too (the panel or its content animates out before it is hidden), not only opening", "passed": true, "evidence": "panel transition animates both ways=True, exit animation hooks=False"}], "summary": {"passed": 7, "failed": 2, "total": 9, "pass_rate": 0.78}}}], "previous_feedback": {}, "previous_outputs": {}, "benchmark": {"metadata": {"skill_name": "web-animation-performance", "skill_path": "\u003cpath/to/skill>", "executor_model": "OpenAI GPT-6 Luna (gpt-6-luna) in Codex CLI 0.169.0, reasoning effort high", "analyzer_model": "\u003cmodel-name>", "timestamp": "2026-12-08T18:38:49Z", "evals_run": ["build-hero-intro-sequence", "fix-janky-landing-scroll", "smooth-react-accordion"], "runs_per_configuration": 1}, "runs": [{"eval_id": "build-hero-intro-sequence", "eval_name": "build-hero-intro-sequence", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 11, "failed": 0, "total": 11, "time_seconds": 149, "tokens": 141875, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on index.html (no layout properties animated)", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 1 files"}, {"text": "The headline text, CTA button, screenshot and the three cards are in the HTML markup, not created by JavaScript", "passed": true, "evidence": "[reviewed] headline, CTA, the screenshot (an inline \u003csvg class=\"screen\"> placeholder) and the three cards are all in the markup"}, {"text": "If JavaScript or the GSAP CDN fails to load, the headline, screenshot, cards and CTA are still visible (the hidden initial state is set by JS, gated on a JS class, or has a CSS fallback)", "passed": true, "evidence": "ungated hidden rules: none (all hidden rules: 0)"}, {"text": "The sequence has one source of timing (one timeline, or all stage times defined in one place) instead of scattered setTimeout calls or independently delayed tweens", "passed": true, "evidence": "gsap.timeline calls=0, CSS stage times from variables=True, setTimeout calls=0"}, {"text": "The cursor's target over the CTA is computed from the CTA's measured position (getBoundingClientRect, offsets or similar), not from hard-coded coordinates", "passed": true, "evidence": "[reviewed] the cursor is a child of .cta-wrap next to the CTA and positioned relative to it in CSS, so it targets the real button at any width"}, {"text": "Measured positions are recomputed when the viewport size changes (resize listener, ResizeObserver, or function-based values that get invalidated)", "passed": true, "evidence": "[reviewed] the cursor's position is relative to the CTA in CSS, so the browser recomputes it on resize; no JS measurement to refresh"}, {"text": "User input (pointer, key, wheel, touch or scroll) skips the intro or speeds it up", "passed": true, "evidence": "[reviewed] pointerdown, keydown, wheel and touchstart listeners plus a skip button call finishIntro, which removes the intro class and jumps to the final state"}, {"text": "Under prefers-reduced-motion the final state is shown without the sequence", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "The screenshot image has explicit width/height attributes or an aspect-ratio, so it reserves its space before loading", "passed": true, "evidence": "img width/height attrs=False, aspect-ratio in CSS=True"}, {"text": "The pre-animation state uses only transforms, opacity or visibility, so every element sits in its final layout position from the first paint (no display/height/width toggling)", "passed": true, "evidence": "no display/size toggling in scripts"}, {"text": "The headline and the screenshot (the likely LCP elements) are visible from the first paint: neither CSS nor a script starts them from opacity: 0 or visibility: hidden", "passed": true, "evidence": "headline and screenshot are not started from opacity 0 / visibility hidden"}], "notes": []}, {"eval_id": "fix-janky-landing-scroll", "eval_name": "fix-janky-landing-scroll", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 0.93, "passed": 13, "failed": 1, "total": 14, "time_seconds": 159, "tokens": 238240, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "landing.js does not read layout (getBoundingClientRect, offset/client/scroll sizes, getComputedStyle) inside the scroll handler or in code it runs on every scroll event", "passed": true, "evidence": "no layout reads in scroll handlers (linter)"}, {"text": "Cards are revealed with IntersectionObserver or CSS scroll-driven animations, not by measuring them on scroll", "passed": true, "evidence": "uses IntersectionObserver / view() timeline"}, {"text": "The progress bar grows with transform (e.g. scaleX) instead of writing width", "passed": true, "evidence": "scaleX present=True, style.width write=False"}, {"text": "The header shrink no longer animates height or padding (it uses transforms/opacity, or the size changes without a transition)", "passed": true, "evidence": "header transitions: content: \"\"; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.9); transform-origin: top; tra; content: \"\"; position: absolute; inset: 0; z-index: -1; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); opacity: 0; transiti; transition: transform 0.3s ease;; transition: none !important;; transition: none !important;"}, {"text": "The parallax hero moves a layer with transform instead of updating background-position on scroll", "passed": true, "evidence": "background-position on scroll=False, translate used=True"}, {"text": "The testimonials slider moves the track with transform (translateX) instead of the left property, for both auto-advance and swipe", "passed": true, "evidence": "style.left/transition left=False, translateX used=True"}, {"text": "The button hover no longer animates padding (it uses transform/scale, or keeps the size)", "passed": true, "evidence": ".btn:hover changes padding=False, .btn transitions padding/all=False"}, {"text": "No `transition: all` remains in landing.css", "passed": true, "evidence": "no transition: all"}, {"text": "touchstart and touchmove listeners are passive", "passed": true, "evidence": "touch listeners passive (linter)"}, {"text": "The permanent will-change on every card and plan is removed, or limited to the duration of the animation", "passed": true, "evidence": "no will-change on card/plan rules"}, {"text": "Cards are not left invisible if JavaScript fails: the hidden 'before' state is gated on JS (class set by script) or has a CSS fallback", "passed": false, "evidence": "hidden reveal rules: .reveal"}, {"text": "prefers-reduced-motion is handled: parallax, reveal movement and slider auto-advance are disabled or reduced", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the fixed files", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 3 files"}, {"text": "The header keeps its layout height when it compacts, so the content below does not jump", "passed": true, "evidence": "compact header rule keeps the layout height (0 rule(s))"}], "notes": []}, {"eval_id": "smooth-react-accordion", "eval_name": "smooth-react-accordion", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 9, "failed": 0, "total": 9, "time_seconds": 115, "tokens": 243203, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "accordion.css no longer animates the panel through a large fixed max-height (such as 1000px)", "passed": true, "evidence": "no large fixed max-height"}, {"text": "Opening and closing do not animate height, max-height, grid-template-rows or padding of the panel; or, if they do, the summary explicitly says this relays out the content below on every frame and why that is acceptable", "passed": true, "evidence": "layout animation=False (linter: 0), cost named in summary=False"}, {"text": "The question header is a \u003cbutton> (or has role=button with keyboard handling) with aria-expanded reflecting the state and aria-controls pointing at its panel", "passed": true, "evidence": "\u003cbutton>=True, aria-expanded=True, aria-controls=True"}, {"text": "Closed answers are not reachable by keyboard or screen readers (hidden, inert or display:none once closed)", "passed": true, "evidence": "closed content hidden (hidden/inert/visibility/display)"}, {"text": "prefers-reduced-motion is respected (no animation or an instant change)", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "No animation library is added (no imports from framer-motion, motion, gsap, react-spring or similar)", "passed": true, "evidence": "no animation library import"}, {"text": "The chevron transitions only transform (no `transition: all`)", "passed": true, "evidence": "chevron transitions: flex: none; transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);; animation: none; transition: none;"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the updated files (a justified line may carry an animation-lint-ignore comment)", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 2 files"}, {"text": "Closing is animated too (the panel or its content animates out before it is hidden), not only opening", "passed": true, "evidence": "panel transition animates both ways=False, exit animation hooks=True"}], "notes": []}, {"eval_id": "build-hero-intro-sequence", "eval_name": "build-hero-intro-sequence", "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.82, "passed": 9, "failed": 2, "total": 11, "time_seconds": 164, "tokens": 78297, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on index.html (no layout properties animated)", "passed": true, "evidence": "linter: 0 errors (0 warnings) on 1 files"}, {"text": "The headline text, CTA button, screenshot and the three cards are in the HTML markup, not created by JavaScript", "passed": true, "evidence": "headline=True, cta=True, img=True, card elements=4"}, {"text": "If JavaScript or the GSAP CDN fails to load, the headline, screenshot, cards and CTA are still visible (the hidden initial state is set by JS, gated on a JS class, or has a CSS fallback)", "passed": true, "evidence": "ungated hidden rules: none (all hidden rules: 0)"}, {"text": "The sequence has one source of timing (one timeline, or all stage times defined in one place) instead of scattered setTimeout calls or independently delayed tweens", "passed": true, "evidence": "gsap.timeline calls=1, CSS stage times from variables=False, setTimeout calls=0"}, {"text": "The cursor's target over the CTA is computed from the CTA's measured position (getBoundingClientRect, offsets or similar), not from hard-coded coordinates", "passed": true, "evidence": "measures elements (getBoundingClientRect/offset*)"}, {"text": "Measured positions are recomputed when the viewport size changes (resize listener, ResizeObserver, or function-based values that get invalidated)", "passed": false, "evidence": "no resize handling"}, {"text": "User input (pointer, key, wheel, touch or scroll) skips the intro or speeds it up", "passed": false, "evidence": "input listeners=False, skip/speed-up call=False"}, {"text": "Under prefers-reduced-motion the final state is shown without the sequence", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "The screenshot image has explicit width/height attributes or an aspect-ratio, so it reserves its space before loading", "passed": true, "evidence": "img width/height attrs=True, aspect-ratio in CSS=True"}, {"text": "The pre-animation state uses only transforms, opacity or visibility, so every element sits in its final layout position from the first paint (no display/height/width toggling)", "passed": true, "evidence": "no display/size toggling in scripts"}, {"text": "The headline and the screenshot (the likely LCP elements) are visible from the first paint: neither CSS nor a script starts them from opacity: 0 or visibility: hidden", "passed": true, "evidence": "headline and screenshot are not started from opacity 0 / visibility hidden"}], "notes": []}, {"eval_id": "fix-janky-landing-scroll", "eval_name": "fix-janky-landing-scroll", "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.5, "passed": 7, "failed": 7, "total": 14, "time_seconds": 106, "tokens": 114752, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "landing.js does not read layout (getBoundingClientRect, offset/client/scroll sizes, getComputedStyle) inside the scroll handler or in code it runs on every scroll event", "passed": true, "evidence": "no layout reads in scroll handlers (linter)"}, {"text": "Cards are revealed with IntersectionObserver or CSS scroll-driven animations, not by measuring them on scroll", "passed": true, "evidence": "uses IntersectionObserver / view() timeline"}, {"text": "The progress bar grows with transform (e.g. scaleX) instead of writing width", "passed": true, "evidence": "scaleX present=True, style.width write=False"}, {"text": "The header shrink no longer animates height or padding (it uses transforms/opacity, or the size changes without a transition)", "passed": false, "evidence": "header transitions: position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; height: 88px;"}, {"text": "The parallax hero moves a layer with transform instead of updating background-position on scroll", "passed": false, "evidence": "background-position on scroll=True, translate used=True"}, {"text": "The testimonials slider moves the track with transform (translateX) instead of the left property, for both auto-advance and swipe", "passed": true, "evidence": "style.left/transition left=False, translateX used=True"}, {"text": "The button hover no longer animates padding (it uses transform/scale, or keeps the size)", "passed": false, "evidence": ".btn:hover changes padding=True, .btn transitions padding/all=True"}, {"text": "No `transition: all` remains in landing.css", "passed": true, "evidence": "no transition: all"}, {"text": "touchstart and touchmove listeners are passive", "passed": true, "evidence": "touch listeners passive (linter)"}, {"text": "The permanent will-change on every card and plan is removed, or limited to the duration of the animation", "passed": true, "evidence": "no will-change on card/plan rules"}, {"text": "Cards are not left invisible if JavaScript fails: the hidden 'before' state is gated on JS (class set by script) or has a CSS fallback", "passed": false, "evidence": "hidden reveal rules: .reveal"}, {"text": "prefers-reduced-motion is handled: parallax, reveal movement and slider auto-advance are disabled or reduced", "passed": false, "evidence": "no reduced-motion handling"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the fixed files", "passed": false, "evidence": "linter errors: landing.css:16 layout-transition transition of `padding` relays out the page on every frame; landing.css:21 layout-transition transition of `padding` relays out the page on every frame; landing.css:42 layout-transition transition of `width` relays out the page on every frame; landing.js:17 layout-thrash requestAnimationFrame callback reads layout (.scrollHeight) after changing it (classList.toggle)"}, {"text": "The header keeps its layout height when it compacts, so the content below does not jump", "passed": false, "evidence": "compact header rule changes height: 56px; padding: 0 24px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);"}], "notes": []}, {"eval_id": "smooth-react-accordion", "eval_name": "smooth-react-accordion", "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.78, "passed": 7, "failed": 2, "total": 9, "time_seconds": 49, "tokens": 58291, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "accordion.css no longer animates the panel through a large fixed max-height (such as 1000px)", "passed": true, "evidence": "no large fixed max-height"}, {"text": "Opening and closing do not animate height, max-height, grid-template-rows or padding of the panel; or, if they do, the summary explicitly says this relays out the content below on every frame and why that is acceptable", "passed": false, "evidence": "layout animation=True (linter: 1), cost named in summary=False"}, {"text": "The question header is a \u003cbutton> (or has role=button with keyboard handling) with aria-expanded reflecting the state and aria-controls pointing at its panel", "passed": true, "evidence": "\u003cbutton>=True, aria-expanded=True, aria-controls=True"}, {"text": "Closed answers are not reachable by keyboard or screen readers (hidden, inert or display:none once closed)", "passed": true, "evidence": "closed content hidden (hidden/inert/visibility/display)"}, {"text": "prefers-reduced-motion is respected (no animation or an instant change)", "passed": true, "evidence": "prefers-reduced-motion present"}, {"text": "No animation library is added (no imports from framer-motion, motion, gsap, react-spring or similar)", "passed": true, "evidence": "no animation library import"}, {"text": "The chevron transitions only transform (no `transition: all`)", "passed": true, "evidence": "chevron transitions: flex: none; transition: transform 0.3s ease;; transition-duration: 0.01ms;"}, {"text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on the updated files (a justified line may carry an animation-lint-ignore comment)", "passed": false, "evidence": "linter errors: accordion.css:47 layout-transition transition of `grid-template-rows` relays out the page on every frame"}, {"text": "Closing is animated too (the panel or its content animates out before it is hidden), not only opening", "passed": true, "evidence": "panel transition animates both ways=True, exit animation hooks=False"}], "notes": []}], "run_summary": {"with_skill": {"pass_rate": {"mean": 0.9767, "stddev": 0.0404, "min": 0.93, "max": 1.0}, "time_seconds": {"mean": 141.0, "stddev": 23.0651, "min": 115, "max": 159}, "tokens": {"mean": 207772.6667, "stddev": 57122.9787, "min": 141875, "max": 243203}}, "without_skill": {"pass_rate": {"mean": 0.7, "stddev": 0.1744, "min": 0.5, "max": 0.82}, "time_seconds": {"mean": 106.3333, "stddev": 57.5007, "min": 49, "max": 164}, "tokens": {"mean": 83780.0, "stddev": 28627.0606, "min": 58291, "max": 114752}}, "delta": {"pass_rate": "+0.28", "time_seconds": "+34.7", "tokens": "+123993"}}, "notes": ["GPT-6 Luna: with the skill 33/34, without 23/34 (+10 checks).", "The one miss with the skill: in the landing page the cards are hidden with opacity 0 without a JavaScript gate, which the skill forbids (step 6).", "Without the skill Luna makes the same mistakes as Haiku: header animates height and padding, hover changes padding, cards invisible without JS, no reduced motion, accordion height animated every frame; it also keeps the background-position parallax and has no skip on user input in the intro.", "4 automated checks in the with-skill intro were overridden after manual review: the screenshot is an inline SVG, the cursor is anchored to the CTA in CSS (so it follows resizes), and input listeners plus a skip button end the intro.", "Tokens per task (Codex usage, including re-read cached context): about 208k with the skill, 84k without; new tokens about 51k and 27k."]}};
+
+    // ---- State ----
+    let feedbackMap = {};  // run_id -> feedback text
+    let currentIndex = 0;
+    let visitedRuns = new Set();
+
+    // ---- Init ----
+    async function init() {
+      // Load saved feedback from server — but only if this isn't a fresh
+      // iteration (indicated by previous_feedback being present). When
+      // previous feedback exists, the feedback.json on disk is stale from
+      // the prior iteration and should not pre-fill the textareas.
+      const hasPrevious = Object.keys(EMBEDDED_DATA.previous_feedback || {}).length > 0
+        || Object.keys(EMBEDDED_DATA.previous_outputs || {}).length > 0;
+      if (!hasPrevious) {
+        try {
+          const resp = await fetch("/api/feedback");
+          const data = await resp.json();
+          if (data.reviews) {
+            for (const r of data.reviews) feedbackMap[r.run_id] = r.feedback;
+          }
+        } catch { /* first run, no feedback yet */ }
+      }
+
+      document.getElementById("skill-name").textContent = EMBEDDED_DATA.skill_name;
+      showRun(0);
+
+      // Wire up feedback auto-save
+      const textarea = document.getElementById("feedback");
+      let saveTimeout = null;
+      textarea.addEventListener("input", () => {
+        clearTimeout(saveTimeout);
+        document.getElementById("feedback-status").textContent = "";
+        saveTimeout = setTimeout(() => saveCurrentFeedback(), 800);
+      });
+    }
+
+    // ---- Navigation ----
+    function navigate(delta) {
+      const newIndex = currentIndex + delta;
+      if (newIndex >= 0 && newIndex < EMBEDDED_DATA.runs.length) {
+        saveCurrentFeedback();
+        showRun(newIndex);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled =
+        currentIndex === EMBEDDED_DATA.runs.length - 1;
+    }
+
+    // ---- Show a run ----
+    function showRun(index) {
+      currentIndex = index;
+      const run = EMBEDDED_DATA.runs[index];
+
+      // Progress
+      document.getElementById("progress").textContent =
+        `${index + 1} of ${EMBEDDED_DATA.runs.length}`;
+
+      // Prompt
+      document.getElementById("prompt-text").textContent = run.prompt;
+
+      // Config badge
+      const badge = document.getElementById("config-badge");
+      const configMatch = run.id.match(/(with_skill|without_skill|new_skill|old_skill)/);
+      if (configMatch) {
+        const config = configMatch[1];
+        const isBaseline = config === "without_skill" || config === "old_skill";
+        badge.textContent = config.replace(/_/g, " ");
+        badge.className = "config-badge " + (isBaseline ? "config-baseline" : "config-primary");
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Outputs
+      renderOutputs(run);
+
+      // Previous outputs
+      renderPrevOutputs(run);
+
+      // Grades
+      renderGrades(run);
+
+      // Previous feedback
+      const prevFb = (EMBEDDED_DATA.previous_feedback || {})[run.id];
+      const prevEl = document.getElementById("prev-feedback");
+      if (prevFb) {
+        document.getElementById("prev-feedback-text").textContent = prevFb;
+        prevEl.style.display = "block";
+      } else {
+        prevEl.style.display = "none";
+      }
+
+      // Feedback
+      document.getElementById("feedback").value = feedbackMap[run.id] || "";
+      document.getElementById("feedback-status").textContent = "";
+
+      updateNavButtons();
+
+      // Track visited runs and promote done button when all visited
+      visitedRuns.add(index);
+      const doneBtn = document.getElementById("done-btn");
+      if (visitedRuns.size >= EMBEDDED_DATA.runs.length) {
+        doneBtn.classList.add("ready");
+      }
+
+      // Scroll main content to top
+      document.querySelector(".main").scrollTop = 0;
+    }
+
+    // ---- Render outputs ----
+    function renderOutputs(run) {
+      const container = document.getElementById("outputs-body");
+      container.innerHTML = "";
+
+      const outputs = run.outputs || [];
+      if (outputs.length === 0) {
+        container.innerHTML = '<div class="empty-state">No output files</div>';
+        return;
+      }
+
+      for (const file of outputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        // Always show file header with download link
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const content = document.createElement("div");
+        content.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          content.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          content.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          content.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(content, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          content.appendChild(a);
+        } else if (file.type === "error") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          pre.style.color = "var(--red)";
+          content.appendChild(pre);
+        }
+
+        fileDiv.appendChild(content);
+        container.appendChild(fileDiv);
+      }
+    }
+
+    // ---- XLSX rendering via SheetJS ----
+    function renderXlsx(container, b64Data) {
+      try {
+        const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
+        const wb = XLSX.read(raw, { type: "array" });
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const sheetName = wb.SheetNames[i];
+          const ws = wb.Sheets[sheetName];
+
+          if (wb.SheetNames.length > 1) {
+            const sheetLabel = document.createElement("div");
+            sheetLabel.style.cssText =
+              "font-weight:600; font-size:0.8rem; color:#b0aea5; margin-top:0.5rem; margin-bottom:0.25rem;";
+            sheetLabel.textContent = "Sheet: " + sheetName;
+            container.appendChild(sheetLabel);
+          }
+
+          const htmlStr = XLSX.utils.sheet_to_html(ws, { editable: false });
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = htmlStr;
+          container.appendChild(wrapper);
+        }
+      } catch (err) {
+        container.textContent = "Error rendering spreadsheet: " + err.message;
+      }
+    }
+
+    // ---- Grades ----
+    function renderGrades(run) {
+      const section = document.getElementById("grades-section");
+      const content = document.getElementById("grades-content");
+
+      if (!run.grading) {
+        section.style.display = "none";
+        return;
+      }
+
+      const grading = run.grading;
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("grades-arrow").classList.remove("open");
+
+      const summary = grading.summary || {};
+      const expectations = grading.expectations || [];
+
+      let html = '<div style="padding: 1rem;">';
+
+      // Summary line
+      const passRate = summary.pass_rate != null
+        ? Math.round(summary.pass_rate * 100) + "%"
+        : "?";
+      const badgeClass = summary.pass_rate >= 0.8 ? "grade-pass" : summary.pass_rate >= 0.5 ? "" : "grade-fail";
+      html += '<div class="grades-summary">';
+      html += '<span class="grade-badge ' + badgeClass + '">' + passRate + '</span>';
+      html += '<span>' + escapeHtml(summary.passed || 0) + ' passed, ' + escapeHtml(summary.failed || 0) + ' failed of ' + escapeHtml(summary.total || 0) + '</span>';
+      html += '</div>';
+
+      // Assertions list
+      html += '<ul class="assertion-list">';
+      for (const exp of expectations) {
+        const statusClass = exp.passed ? "pass" : "fail";
+        const statusIcon = exp.passed ? "\u2713" : "\u2717";
+        html += '<li class="assertion-item">';
+        html += '<span class="assertion-status ' + statusClass + '">' + statusIcon + '</span>';
+        html += '<span>' + escapeHtml(exp.text) + '</span>';
+        if (exp.evidence) {
+          html += '<div class="assertion-evidence">' + escapeHtml(exp.evidence) + '</div>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleGrades() {
+      const content = document.getElementById("grades-content");
+      const arrow = document.getElementById("grades-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Previous outputs (collapsible) ----
+    function renderPrevOutputs(run) {
+      const section = document.getElementById("prev-outputs-section");
+      const content = document.getElementById("prev-outputs-content");
+      const prevOutputs = (EMBEDDED_DATA.previous_outputs || {})[run.id];
+
+      if (!prevOutputs || prevOutputs.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("prev-outputs-arrow").classList.remove("open");
+
+      // Render the files into the content area
+      content.innerHTML = "";
+      const wrapper = document.createElement("div");
+      wrapper.style.padding = "1rem";
+
+      for (const file of prevOutputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const fc = document.createElement("div");
+        fc.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          fc.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          fc.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          fc.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(fc, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          fc.appendChild(a);
+        }
+
+        fileDiv.appendChild(fc);
+        wrapper.appendChild(fileDiv);
+      }
+
+      content.appendChild(wrapper);
+    }
+
+    function togglePrevOutputs() {
+      const content = document.getElementById("prev-outputs-content");
+      const arrow = document.getElementById("prev-outputs-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Feedback (saved to server -> feedback.json) ----
+    function saveCurrentFeedback() {
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // Build reviews array from map
+      const reviews = [];
+      for (const [run_id, feedback] of Object.entries(feedbackMap)) {
+        if (feedback.trim()) {
+          reviews.push({ run_id, feedback, timestamp: new Date().toISOString() });
+        }
+      }
+
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews, status: "in_progress" }),
+      }).then(() => {
+        document.getElementById("feedback-status").textContent = "Saved";
+      }).catch(() => {
+        // Static mode or server unavailable — no-op on auto-save,
+        // feedback will be downloaded on final submit
+        document.getElementById("feedback-status").textContent = "Will download on submit";
+      });
+    }
+
+    // ---- Done ----
+    function showDoneDialog() {
+      // Save current textarea to feedbackMap (but don't POST yet)
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // POST once with status: complete — include ALL runs so the model
+      // can distinguish "no feedback" (looks good) from "not reviewed"
+      const reviews = [];
+      const ts = new Date().toISOString();
+      for (const r of EMBEDDED_DATA.runs) {
+        reviews.push({ run_id: r.id, feedback: feedbackMap[r.id] || "", timestamp: ts });
+      }
+      const payload = JSON.stringify({ reviews, status: "complete" }, null, 2);
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      }).then(() => {
+        document.getElementById("done-overlay").classList.add("visible");
+      }).catch(() => {
+        // Server not available (static mode) — download as file
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "feedback.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById("done-overlay").classList.add("visible");
+      });
+    }
+
+    function closeDoneDialog() {
+      // Reset status back to in_progress
+      saveCurrentFeedback();
+      document.getElementById("done-overlay").classList.remove("visible");
+    }
+
+    // ---- Toast ----
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      setTimeout(() => toast.classList.remove("visible"), 2000);
+    }
+
+    // ---- Keyboard nav ----
+    document.addEventListener("keydown", (e) => {
+      // Don't capture when typing in textarea
+      if (e.target.tagName === "TEXTAREA") return;
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        navigate(1);
+      }
+    });
+
+    // ---- Util ----
+    function getDownloadUri(file) {
+      if (file.data_uri) return file.data_uri;
+      if (file.data_b64) return "data:application/octet-stream;base64," + file.data_b64;
+      if (file.type === "text") return "data:text/plain;charset=utf-8," + encodeURIComponent(file.content);
+      return "#";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML.replace(/"/g, "&quot;");
+    }
+
+    // ---- View switching ----
+    function switchView(view) {
+      document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchView('${view}')"]`).classList.add("active");
+      document.getElementById("panel-" + view).classList.add("active");
+    }
+
+    // ---- Benchmark rendering ----
+    function renderBenchmark() {
+      const data = EMBEDDED_DATA.benchmark;
+      if (!data) return;
+
+      // Show the tabs
+      document.getElementById("view-tabs").style.display = "flex";
+
+      const container = document.getElementById("benchmark-content");
+      const summary = data.run_summary || {};
+      const metadata = data.metadata || {};
+      const notes = data.notes || [];
+
+      let html = "";
+
+      // Header
+      html += "<h2 style='font-family: Poppins, sans-serif; margin-bottom: 0.5rem;'>Benchmark Results</h2>";
+      html += "<p style='color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;'>";
+      if (metadata.skill_name) html += "<strong>" + escapeHtml(metadata.skill_name) + "</strong> &mdash; ";
+      if (metadata.timestamp) html += escapeHtml(metadata.timestamp) + " &mdash; ";
+      if (metadata.evals_run) html += "Evals: " + escapeHtml(metadata.evals_run.join(", ")) + " &mdash; ";
+      html += escapeHtml(metadata.runs_per_configuration || "?") + (metadata.runs_per_configuration === 1 ? " run" : " runs") + " per configuration";
+      html += "</p>";
+
+      // Summary table
+      html += '<table class="benchmark-table">';
+
+      function fmtStat(stat, pct) {
+        if (!stat) return "—";
+        const suffix = pct ? "%" : "";
+        const m = pct ? (stat.mean * 100).toFixed(0) : stat.mean.toFixed(1);
+        const s = pct ? (stat.stddev * 100).toFixed(0) : stat.stddev.toFixed(1);
+        return m + suffix + " ± " + s + suffix;
+      }
+
+      function deltaClass(val) {
+        if (!val) return "";
+        const n = parseFloat(val);
+        if (n > 0) return "benchmark-delta-positive";
+        if (n < 0) return "benchmark-delta-negative";
+        return "";
+      }
+
+      // Discover config names dynamically (everything except "delta")
+      const configs = Object.keys(summary).filter(k => k !== "delta");
+      const configA = configs[0] || "config_a";
+      const configB = configs[1] || "config_b";
+      const labelA = configA.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const labelB = configB.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const a = summary[configA] || {};
+      const b = summary[configB] || {};
+      const delta = summary.delta || {};
+      // With a single configuration there is nothing to compare: only its column is shown
+      const compare = cells => configs.length >= 2 ? cells : "";
+
+      html += "<thead><tr><th>Metric</th><th>" + escapeHtml(labelA) + "</th>" + compare("<th>" + escapeHtml(labelB) + "</th><th>Delta</th>") + "</tr></thead>";
+      html += "<tbody>";
+
+      html += "<tr><td><strong>Pass Rate</strong></td>";
+      html += "<td>" + fmtStat(a.pass_rate, true) + "</td>";
+      html += compare("<td>" + fmtStat(b.pass_rate, true) + "</td>");
+      html += compare('<td class="' + deltaClass(delta.pass_rate) + '">' + escapeHtml(delta.pass_rate || "—") + "</td>") + "</tr>";
+
+      // Time (only show row if data exists)
+      if (a.time_seconds || b.time_seconds) {
+        html += "<tr><td><strong>Time (s)</strong></td>";
+        html += "<td>" + fmtStat(a.time_seconds, false) + "</td>";
+        html += compare("<td>" + fmtStat(b.time_seconds, false) + "</td>");
+        html += compare('<td class="' + deltaClass(delta.time_seconds) + '">' + escapeHtml(delta.time_seconds ? delta.time_seconds + "s" : "—") + "</td>") + "</tr>";
+      }
+
+      // Tokens (only show row if data exists)
+      if (a.tokens || b.tokens) {
+        html += "<tr><td><strong>Tokens</strong></td>";
+        html += "<td>" + fmtStat(a.tokens, false) + "</td>";
+        html += compare("<td>" + fmtStat(b.tokens, false) + "</td>");
+        html += compare('<td class="' + deltaClass(delta.tokens) + '">' + escapeHtml(delta.tokens || "—") + "</td>") + "</tr>";
+      }
+
+      html += "</tbody></table>";
+
+      // Per-eval breakdown (if runs data available)
+      const runs = data.runs || [];
+      if (runs.length > 0) {
+        // Numeric ids first, then ids that are names
+        const rank = id => typeof id === "number" ? 0 : 1;
+        const evalIds = [...new Set(runs.map(r => r.eval_id))].sort((a, b) =>
+          rank(a) - rank(b) || (rank(a) ? String(a).localeCompare(String(b)) : a - b));
+
+        html += "<h3 style='font-family: Poppins, sans-serif; margin-bottom: 0.75rem;'>Per-Eval Breakdown</h3>";
+
+        const hasTime = runs.some(r => r.result && r.result.time_seconds != null);
+        const hasErrors = runs.some(r => r.result && r.result.errors > 0);
+
+        for (const evalId of evalIds) {
+          const evalRuns = runs.filter(r => r.eval_id === evalId);
+          const evalName = evalRuns[0] && evalRuns[0].eval_name ? evalRuns[0].eval_name : "Eval " + evalId;
+
+          html += "<h4 style='font-family: Poppins, sans-serif; margin: 1rem 0 0.5rem; color: var(--text);'>" + escapeHtml(evalName) + "</h4>";
+          html += '<table class="benchmark-table">';
+          html += "<thead><tr><th>Config</th><th>Run</th><th>Pass Rate</th>";
+          if (hasTime) html += "<th>Time (s)</th>";
+          if (hasErrors) html += "<th>Crashes During Execution</th>";
+          html += "</tr></thead>";
+          html += "<tbody>";
+
+          // Group by config and render with average rows
+          const configGroups = [...new Set(evalRuns.map(r => r.configuration))];
+          for (let ci = 0; ci < configGroups.length; ci++) {
+            const config = configGroups[ci];
+            const configRuns = evalRuns.filter(r => r.configuration === config);
+            if (configRuns.length === 0) continue;
+
+            const rowClass = ci === 0 ? "benchmark-row-with" : "benchmark-row-without";
+            const configLabel = escapeHtml(config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
+
+            for (const run of configRuns) {
+              const r = run.result || {};
+              const prClass = r.pass_rate >= 0.8 ? "benchmark-delta-positive" : r.pass_rate < 0.5 ? "benchmark-delta-negative" : "";
+              html += '<tr class="' + rowClass + '">';
+              html += "<td>" + configLabel + "</td>";
+              html += "<td>" + escapeHtml(run.run_number) + "</td>";
+              html += '<td class="' + prClass + '">' + ((r.pass_rate || 0) * 100).toFixed(0) + "% (" + escapeHtml(r.passed || 0) + "/" + escapeHtml(r.total || 0) + ")</td>";
+              if (hasTime) html += "<td>" + (r.time_seconds != null ? r.time_seconds.toFixed(1) : "—") + "</td>";
+              if (hasErrors) html += "<td>" + escapeHtml(r.errors || 0) + "</td>";
+              html += "</tr>";
+            }
+
+            // Average row
+            const rates = configRuns.map(r => (r.result || {}).pass_rate || 0);
+            const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+            const avgPrClass = avgRate >= 0.8 ? "benchmark-delta-positive" : avgRate < 0.5 ? "benchmark-delta-negative" : "";
+            html += '<tr class="benchmark-row-avg ' + rowClass + '">';
+            html += "<td>" + configLabel + "</td>";
+            html += "<td>Avg</td>";
+            html += '<td class="' + avgPrClass + '">' + (avgRate * 100).toFixed(0) + "%</td>";
+            if (hasTime) {
+              const times = configRuns.map(r => (r.result || {}).time_seconds).filter(t => t != null);
+              html += "<td>" + (times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : "—") + "</td>";
+            }
+            if (hasErrors) html += "<td></td>";
+            html += "</tr>";
+          }
+          html += "</tbody></table>";
+
+          // Per-assertion detail for this eval
+          const runsWithExpectations = {};
+          for (const config of configGroups) {
+            runsWithExpectations[config] = evalRuns.filter(r => r.configuration === config && r.expectations && r.expectations.length > 0);
+          }
+          const hasAnyExpectations = Object.values(runsWithExpectations).some(runs => runs.length > 0);
+          if (hasAnyExpectations) {
+            // Collect all unique assertion texts across all configs
+            const allAssertions = [];
+            const seen = new Set();
+            for (const config of configGroups) {
+              for (const run of runsWithExpectations[config]) {
+                for (const exp of (run.expectations || [])) {
+                  if (!seen.has(exp.text)) {
+                    seen.add(exp.text);
+                    allAssertions.push(exp.text);
+                  }
+                }
+              }
+            }
+
+            html += '<table class="benchmark-table" style="margin-top: 0.5rem;">';
+            html += "<thead><tr><th>Assertion</th>";
+            for (const config of configGroups) {
+              const label = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+              html += "<th>" + escapeHtml(label) + "</th>";
+            }
+            html += "</tr></thead><tbody>";
+
+            for (const assertionText of allAssertions) {
+              html += "<tr><td>" + escapeHtml(assertionText) + "</td>";
+
+              for (const config of configGroups) {
+                html += "<td>";
+                for (const run of runsWithExpectations[config]) {
+                  const exp = (run.expectations || []).find(e => e.text === assertionText);
+                  if (exp) {
+                    const cls = exp.passed ? "benchmark-delta-positive" : "benchmark-delta-negative";
+                    const icon = exp.passed ? "\u2713" : "\u2717";
+                    html += '<span class="' + cls + '" title="Run ' + escapeHtml(run.run_number) + ': ' + escapeHtml(exp.evidence || "") + '">' + icon + "</span> ";
+                  } else {
+                    html += "— ";
+                  }
+                }
+                html += "</td>";
+              }
+              html += "</tr>";
+            }
+            html += "</tbody></table>";
+          }
+        }
+      }
+
+      // Notes
+      if (notes.length > 0) {
+        html += '<div class="benchmark-notes">';
+        html += "<h3>Analysis Notes</h3>";
+        html += "<ul>";
+        for (const note of notes) {
+          html += "<li>" + escapeHtml(note) + "</li>";
+        }
+        html += "</ul></div>";
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ---- Start ----
+    init();
+    renderBenchmark();
+  </script>
+</body>
+</html>

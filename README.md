@@ -1,25 +1,30 @@
 # web-animation-performance
 
-An [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that lets **cheap, fast models build web animations at a level close to expensive flagship models**: 60 fps, no layout shift, no hidden LCP, a reduced-motion path. It gives the model a working method, reference recipes and a linter that catches the usual mistakes, so a small model doesn't have to know everything on its own.
+An [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) for **cutting the cost of web animation work: it lets cheap, fast models build animations at the level of a flagship model** for a small fraction of the price. 60 fps, no layout shift, no hidden LCP, a reduced-motion path.
+
+**Who it's for:** teams that want to run animation work on cheap models such as Claude Haiku or OpenAI GPT-6 Luna to save money. It gives a small model a working method, reference recipes and a linter that catches the usual mistakes, so the model doesn't have to know everything on its own. It is not meant as a general add-on for flagship models: they already get most of this right without it, and the skill would mostly add tokens there.
 
 ## At a glance
 
-The same three animation tasks, graded against the same 34 objective checks (one run per setup):
+The same three animation tasks, graded against the same 34 objective checks (one run per setup). Claude Opus without the skill is the baseline: the quality you would otherwise pay a flagship model for.
 
-| Setup | Model | Checks passed | Tokens per task | ≈ Cost per task¹ | Compared with Opus without the skill |
-|---|---|---|---|---|---|
-| **Haiku + skill** | Claude Haiku 5.5 + skill v2 | **34/34** | ~80k | **~$0.008** | **~50× cheaper, 2 more checks passed** |
-| Haiku, no skill | Claude Haiku 5.5 | 25/34 | ~53k | ~$0.005 | ~75× cheaper, 7 fewer checks |
-| Opus, no skill | Claude Opus 5.5 | 32/34 | ~101k | ~$0.40 | baseline |
-| Opus + skill | Claude Opus 5.5 + skill v1 | 34/34 | ~144k | ~$0.57 | 1.4× the cost, 2 more checks passed |
+⚪ baseline · 🟢 as good as the baseline or better · 🔴 below the baseline
 
-**Profit per task:** running the task on Haiku with the skill instead of Opus without it saves about **$0.39 per task (~98%)**, with as many or more checks passed on these tasks. On 1,000 animation tasks that is roughly $400 instead of $8. Opus still writes more elaborate solutions (see [What the numbers mean](#what-the-numbers-mean)); the skill closes the gap on performance and accessibility, not on overall craft.
+| Setup | Model | Checks passed | ≈ Cost per task¹ | Compared with the baseline |
+|---|---|---|---|---|
+| ⚪ Baseline | Claude Opus 5.5, no skill | ⚪ 32/34 | ~$0.40 | — |
+| **Haiku + skill** | Claude Haiku 5.5 | 🟢 **34/34** | 🟢 **~$0.008** | **~50× cheaper, 2 more checks passed** |
+| Haiku, no skill | Claude Haiku 5.5 | 🔴 25/34 | ~$0.005 | ~75× cheaper, 7 fewer checks |
+| **Luna + skill** | OpenAI GPT-6 Luna | 🟢 **33/34** | 🟢 **~$0.021** | **~19× cheaper, 1 more check passed** |
+| Luna, no skill | OpenAI GPT-6 Luna | 🔴 23/34 | ~$0.008 | ~50× cheaper, 9 fewer checks |
 
-¹ Estimate at Anthropic API list prices: tokens per task × input price (Claude Opus 5.5: $4 per million tokens, Claude Haiku 5.5: $0.10). Agent runs are mostly input tokens; output costs 5× more and cache reads much less, which shifts the absolute numbers, but the two models' prices differ by the same factor of 40 for input and output, so the ratios hold. Subscription plans don't bill per token, but a cheaper model uses up the plan's limits correspondingly slower.
+**What you save:** with the skill, Haiku costs about **$0.39 less per task (~98%)** than the baseline and Luna about **$0.38 less (~95%)**, while passing as many checks or more. For 1,000 animation tasks that is roughly **$8 (Haiku) or $21 (Luna) instead of $400**. Without the skill the cheap models are just as cheap, but they miss a quarter to a third of the checks.
+
+¹ Estimate at API list prices: tokens per task, as each agent reported them (Claude Code, OpenAI Codex CLI), × the input price per million tokens: Claude Opus 5.5 $4, Claude Haiku 5.5 $0.10, GPT-6 Luna $0.10. Output costs more and re-read (cached) context less, so absolute numbers are approximate. For Luna, pricing the logged token breakdown exactly gives about $0.009 per task with the skill and $0.005 without. Subscription plans don't bill per token, but cheaper models use up a plan's limits correspondingly slower.
 
 ## Why
 
-Models know that `transform` and `opacity` are cheap. In practice they still animate `height` for accordions, measure the page inside scroll handlers, put `will-change` on everything, fade the hero headline in from `opacity: 0` (delaying LCP) and forget `prefers-reduced-motion`. The knowledge is there; the method and the checking are not. This skill supplies both.
+Small models know that `transform` and `opacity` are cheap. In practice they still animate `height` for accordions, measure the page inside scroll handlers, put `will-change` on everything, fade the hero headline in from `opacity: 0` (delaying LCP) and forget `prefers-reduced-motion`. The knowledge is there; the method and the checking are not. This skill supplies both.
 
 ## What it does
 
@@ -76,7 +81,9 @@ cp -R web-animation-performance /path/to/project/.claude/skills/  # one project
 
 **Claude apps (claude.ai, desktop):** upload [`dist/web-animation-performance.skill`](dist/web-animation-performance.skill) in the skills section of your settings.
 
-The skill triggers on its own whenever a task involves animation, transitions, scroll effects or jank; you don't need to mention it.
+**OpenAI Codex CLI and other agents:** point the agent at the skill in the prompt, for example "read `<path>/web-animation-performance/SKILL.md` and follow it". That is how the GPT-6 Luna results above were produced.
+
+In Claude Code the skill triggers on its own whenever a task involves animation, transitions, scroll effects or jank; you don't need to mention it.
 
 ## Results
 
@@ -88,36 +95,33 @@ Three realistic tasks, each run once with the skill and once without, then check
 | `build-hero-intro-sequence` | Build a page-load hero intro (headline word by word, screenshot, cards, a cursor clicking the CTA) without hurting LCP or CLS |
 | `smooth-react-accordion` | Fix a React accordion built on the `max-height: 1000px` hack, on a long page, without an animation library |
 
+Checks per task and model:
+
+| Task (checks) | Haiku + skill | Haiku, no skill | Luna + skill | Luna, no skill |
+|---|---|---|---|---|
+| Landing page (14) | 🟢 14/14 | 🔴 8/14 | 🟢 13/14 | 🔴 7/14 |
+| Hero intro (11) | 🟢 11/11 | 🔴 10/11 | 🟢 11/11 | 🔴 9/11 |
+| Accordion (9) | 🟢 9/9 | 🔴 7/9 | 🟢 9/9 | 🔴 7/9 |
+| **Total (34)** | 🟢 **34/34** | 🔴 **25/34** | 🟢 **33/34** | 🔴 **23/34** |
+
 ### What the numbers mean
 
-- **The weaker the model, the more the skill adds.** Opus already applies most of these rules (32/34 without the skill); Haiku does not (25/34). With the skill both pass every check.
-- **Haiku with the skill avoided both mistakes Opus made without it:** animating `height` on every frame in the accordion, and fading the hero headline in from `opacity: 0`.
-- **Haiku is 40× cheaper per token than Opus,** so even with the skill's extra reading (+50% tokens) a task costs about a fiftieth.
-- **The checks measure performance and accessibility rules, not overall craft.** Opus produces more elaborate solutions. In the accordion, Opus with the skill animates both directions with FLIP transforms; Haiku with the skill picks the simplest correct option: the height snaps and only the content animates.
+- **The skill closes the gap for both cheap models:** Haiku goes from 25 to 34 checks out of 34, GPT-6 Luna from 23 to 33.
+- **Without the skill both make the same mistakes:** the header animates `height` and `padding`, the button hover changes `padding`, the cards stay invisible if JavaScript fails, nothing handles reduced motion, and the accordion animates its height on every frame. Luna also keeps the `background-position` parallax and lets nobody skip the intro.
+- **The one miss with the skill:** Luna hid the landing page's cards with `opacity: 0` without a JavaScript gate, which the skill forbids.
+- **The skill costs extra tokens:** about +50% on Haiku and about 2.5× on Luna, counting re-read context. A task still costs a small fraction of the baseline.
+- **The checks measure performance and accessibility rules, not visual design.** The cheap models with the skill pick simple, correct solutions; for elaborate custom motion, review the result.
 - **Small sample:** one run per setup and three tasks; treat the numbers as indicative.
-- **Same scale for every row:** the Opus runs come from iteration 1 and were regraded with the 34 checks of iteration 2 ([`results/iteration-1-opus-skill-v1/regraded-34-checks/`](results/iteration-1-opus-skill-v1/regraded-34-checks)); that folder's `benchmark.md` shows the original 31-check grading.
 
-Details, including every check with its evidence, are in [`results/`](results). Each `review.html` there is a standalone page (download and open it in a browser) with the outputs of every run side by side, the grades and a benchmark tab.
-
-### Other vendors: OpenAI Codex
-
-Skills are an open format, so the same test runs in other agents. A trial on the accordion task with OpenAI Codex CLI 0.169.0 (model `gpt-6.1-sol`, high reasoning):
-
-| Setup | Checks passed (accordion, 9) | New tokens² | Time |
-|---|---|---|---|
-| Codex + skill | 9/9 | ~39k | 3 min 46 s |
-| Codex, no skill | 7/9 | ~23k | 2 min 48 s |
-
-Without the skill Codex makes the same mistake as the Claude models: it animates `height` on every frame and doesn't mention the cost. With the skill it animates only transforms in both directions, runs the linter and reports a motion budget. Outputs and grades are in [`results/codex-trial-accordion/`](results/codex-trial-accordion).
-
-² Uncached input plus output. Codex also re-read about 331k cached input tokens with the skill (71k without), which are billed at a fraction of the normal rate.
+Details are in [`results/`](results): [`haiku/`](results/haiku) and [`luna/`](results/luna) each hold the benchmark and a standalone `review.html` (download and open it in a browser) with every run's outputs side by side, the grades with evidence and a benchmark tab; [`opus-baseline/`](results/opus-baseline) holds the baseline's outputs and grades.
 
 ### How the skill was developed
 
 1. Drafted from the failure modes above and from a real project (a hero section built in front of the visitor, scrubbable with a version slider).
-2. **Iteration 1** on Opus, with and without the skill. Grading by script with manual review of ambiguous checks. Findings: the linter flagged read-before-write in frame callbacks (the recommended pattern), so that rule was fixed. Most checks passed in both configurations, so they did not discriminate.
-3. A **Haiku trial** showed a gap Opus had hidden: following the accordion recipe literally, Haiku animated opening but not closing.
-4. **Iteration 2:** added the enter/exit rule and an exit animation to the recipe, the LCP rule, the plain-CSS option for one-way sequences, a light path for small effects, and three more discriminating checks. Rerun on Haiku: closing animated, 34/34.
+2. A first round of tests with and without the skill fixed a linter false positive (read-before-write in frame callbacks, which is the recommended pattern) and showed that the gains are largest on cheap models, so the work focused on them.
+3. A Haiku trial found a gap: following the accordion recipe literally, Haiku animated opening but not closing.
+4. Iteration 2 added the enter/exit rule and an exit animation to the recipe, the LCP rule, the plain-CSS option for one-way sequences, a light path for small effects, and three more discriminating checks. Haiku with the skill: 34/34.
+5. A cross-vendor run on OpenAI GPT-6 Luna in Codex CLI: 33/34 with the skill, 23/34 without.
 
 ## Repository layout
 
@@ -128,7 +132,7 @@ web-animation-performance/        the skill (what gets installed)
 ├── scripts/lint-animations.mjs   the linter
 └── evals/                        test cases (not part of the package)
 dist/web-animation-performance.skill   packaged skill for upload
-results/                          benchmarks and review pages per iteration
+results/                          haiku/, luna/, opus-baseline/
 ```
 
 To rerun the tests with Claude Code (2.1.269 or later), from the skill folder: `claude plugin eval . --allow-tools Write,Edit,Bash --scaffold`. These are real, billed model runs.
