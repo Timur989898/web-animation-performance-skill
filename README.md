@@ -1,8 +1,21 @@
 # web-animation-performance
 
-An [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that makes AI coding agents build, fix and review web animations the way a performance-minded front-end engineer would: 60 fps, no layout shift, no hidden LCP, and a reduced-motion path.
+An [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that lets **cheap, fast models build web animations at a level close to expensive flagship models**: 60 fps, no layout shift, no hidden LCP, a reduced-motion path. It gives the model a working method, reference recipes and a linter that catches the usual mistakes, so a small model doesn't have to know everything on its own.
 
-With the skill, Claude Haiku made none of the animation performance mistakes that Claude Opus made without it on the same three tasks (34/34 checks versus 32/34), at a fraction of the cost. See [Results](#results).
+## At a glance
+
+The same three animation tasks, graded against the same 34 objective checks (one run per setup):
+
+| Setup | Model | Checks passed | Tokens per task | ≈ Cost per task¹ | Compared with Opus without the skill |
+|---|---|---|---|---|---|
+| **Haiku + skill** | Claude Haiku 5.5 + skill v2 | **34/34** | ~80k | **~$0.008** | **~50× cheaper, 2 more checks passed** |
+| Haiku, no skill | Claude Haiku 5.5 | 25/34 | ~53k | ~$0.005 | ~75× cheaper, 7 fewer checks |
+| Opus, no skill | Claude Opus 5.5 | 32/34 | ~101k | ~$0.40 | baseline |
+| Opus + skill | Claude Opus 5.5 + skill v1 | 34/34 | ~144k | ~$0.57 | 1.4× the cost, 2 more checks passed |
+
+**Profit per task:** running the task on Haiku with the skill instead of Opus without it saves about **$0.39 per task (~98%)**, with as many or more checks passed on these tasks. On 1,000 animation tasks that is roughly $400 instead of $8. Opus still writes more elaborate solutions (see [What the numbers mean](#what-the-numbers-mean)); the skill closes the gap on performance and accessibility, not on overall craft.
+
+¹ Estimate at Anthropic API list prices: tokens per task × input price (Claude Opus 5.5: $4 per million tokens, Claude Haiku 5.5: $0.10). Agent runs are mostly input tokens; output costs 5× more and cache reads much less, which shifts the absolute numbers, but the two models' prices differ by the same factor of 40 for input and output, so the ratios hold. Subscription plans don't bill per token, but a cheaper model uses up the plan's limits correspondingly slower.
 
 ## Why
 
@@ -75,29 +88,29 @@ Three realistic tasks, each run once with the skill and once without, then check
 | `build-hero-intro-sequence` | Build a page-load hero intro (headline word by word, screenshot, cards, a cursor clicking the CTA) without hurting LCP or CLS |
 | `smooth-react-accordion` | Fix a React accordion built on the `max-height: 1000px` hack, on a long page, without an animation library |
 
-All four configurations graded against the same 34 checks:
-
-| Model | With the skill | Without the skill |
-|---|---|---|
-| Claude Opus | 34/34 (skill v1) | 32/34 |
-| Claude Haiku | **34/34** (skill v2) | 25/34 |
-
-Cost per task, mean of three:
-
-| Model | With the skill | Without the skill |
-|---|---|---|
-| Claude Opus | ~144k tokens, ~13 min | ~101k tokens, ~10 min |
-| Claude Haiku | ~80k tokens, ~2 min | ~53k tokens, ~1.4 min |
-
-What the numbers mean:
+### What the numbers mean
 
 - **The weaker the model, the more the skill adds.** Opus already applies most of these rules (32/34 without the skill); Haiku does not (25/34). With the skill both pass every check.
 - **Haiku with the skill avoided both mistakes Opus made without it:** animating `height` on every frame in the accordion, and fading the hero headline in from `opacity: 0`.
-- **The checks measure performance and accessibility rules, not overall craft.** Opus produces more elaborate solutions. In the accordion, Opus with the skill animates both directions with FLIP transforms. Haiku with the skill picks the simplest correct option: the height snaps and only the content animates.
-- **The skill costs about 40–50% more tokens per task**, spent on reading the references, running the linter before and after, and longer verification.
-- **Small sample:** one run per configuration and three tasks; treat the deltas as indicative.
+- **Haiku is 40× cheaper per token than Opus,** so even with the skill's extra reading (+50% tokens) a task costs about a fiftieth.
+- **The checks measure performance and accessibility rules, not overall craft.** Opus produces more elaborate solutions. In the accordion, Opus with the skill animates both directions with FLIP transforms; Haiku with the skill picks the simplest correct option: the height snaps and only the content animates.
+- **Small sample:** one run per setup and three tasks; treat the numbers as indicative.
+- **Same scale for every row:** the Opus runs come from iteration 1 and were regraded with the 34 checks of iteration 2 ([`results/iteration-1-opus-skill-v1/regraded-34-checks/`](results/iteration-1-opus-skill-v1/regraded-34-checks)); that folder's `benchmark.md` shows the original 31-check grading.
 
 Details, including every check with its evidence, are in [`results/`](results). Each `review.html` there is a standalone page (download and open it in a browser) with the outputs of every run side by side, the grades and a benchmark tab.
+
+### Other vendors: OpenAI Codex
+
+Skills are an open format, so the same test runs in other agents. A trial on the accordion task with OpenAI Codex CLI 0.169.0 (model `gpt-6.1-sol`, high reasoning):
+
+| Setup | Checks passed (accordion, 9) | New tokens² | Time |
+|---|---|---|---|
+| Codex + skill | 9/9 | ~39k | 3 min 46 s |
+| Codex, no skill | 7/9 | ~23k | 2 min 48 s |
+
+Without the skill Codex makes the same mistake as the Claude models: it animates `height` on every frame and doesn't mention the cost. With the skill it animates only transforms in both directions, runs the linter and reports a motion budget. Outputs and grades are in [`results/codex-trial-accordion/`](results/codex-trial-accordion).
+
+² Uncached input plus output. Codex also re-read about 331k cached input tokens with the skill (71k without), which are billed at a fraction of the normal rate.
 
 ### How the skill was developed
 

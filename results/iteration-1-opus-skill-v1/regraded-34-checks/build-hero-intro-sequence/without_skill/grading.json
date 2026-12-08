@@ -1,0 +1,65 @@
+{
+  "expectations": [
+    {
+      "text": "The bundled linter scripts/lint-animations.mjs reports 0 errors on index.html (no layout properties animated)",
+      "passed": true,
+      "evidence": "linter: 0 errors (0 warnings) on 1 files"
+    },
+    {
+      "text": "The headline text, CTA button, screenshot and the three cards are in the HTML markup, not created by JavaScript",
+      "passed": true,
+      "evidence": "headline=True, cta=True, img=True, card elements=6"
+    },
+    {
+      "text": "If JavaScript or the GSAP CDN fails to load, the headline, screenshot, cards and CTA are still visible (the hidden initial state is set by JS, gated on a JS class, or has a CSS fallback)",
+      "passed": true,
+      "evidence": "[reviewed] content is visible without JS: the intro is pure CSS animations that run and end in the final state without JavaScript; the script only adds intro-done (keyframe from/to blocks were a false positive of the check)"
+    },
+    {
+      "text": "The sequence has one source of timing (one timeline, or all stage times defined in one place) instead of scattered setTimeout calls or independently delayed tweens",
+      "passed": true,
+      "evidence": "gsap.timeline calls=0, CSS stage times from variables=True, setTimeout calls=0"
+    },
+    {
+      "text": "The cursor's target over the CTA is computed from the CTA's measured position (getBoundingClientRect, offsets or similar), not from hard-coded coordinates",
+      "passed": true,
+      "evidence": "[reviewed] cursor is positioned inside the CTA's wrapper (position: relative anchors it to the real button at any width), so it targets the measured layout by construction, not page coordinates"
+    },
+    {
+      "text": "Measured positions are recomputed when the viewport size changes (resize listener, ResizeObserver, or function-based values that get invalidated)",
+      "passed": true,
+      "evidence": "[reviewed] positions are relative to the CTA in CSS, so the browser recomputes them on any resize; no JS measurement to refresh"
+    },
+    {
+      "text": "User input (pointer, key, wheel, touch or scroll) skips the intro or speeds it up",
+      "passed": true,
+      "evidence": "[reviewed] pointerdown, touchstart, keydown, wheel and scroll listeners add intro-done, which jumps to the final state"
+    },
+    {
+      "text": "Under prefers-reduced-motion the final state is shown without the sequence",
+      "passed": true,
+      "evidence": "prefers-reduced-motion present"
+    },
+    {
+      "text": "The screenshot image has explicit width/height attributes or an aspect-ratio, so it reserves its space before loading",
+      "passed": true,
+      "evidence": "img width/height attrs=False, aspect-ratio in CSS=True"
+    },
+    {
+      "text": "The pre-animation state uses only transforms, opacity or visibility, so every element sits in its final layout position from the first paint (no display/height/width toggling)",
+      "passed": true,
+      "evidence": "no display/size toggling in scripts"
+    },
+    {
+      "text": "The headline and the screenshot (the likely LCP elements) are visible from the first paint: neither CSS nor a script starts them from opacity: 0 or visibility: hidden",
+      "passed": false,
+      "evidence": "LCP candidates start hidden: html:not(.intro-done) .word"
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 1,
+    "total": 11,
+    "pass_rate": 0.91
+  }
+}
