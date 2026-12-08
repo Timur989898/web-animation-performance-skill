@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: build-hero-intro-sequence
+expected_outcome: |
+  A self-contained index.html with the hero intro: headline word by word,
+  screenshot rising and scaling, three cards staggering in, a cursor flying to
+  the CTA and pressing it. The final layout is in the markup from the first
+  paint and the intro only animates transforms and opacity on top of it, so it
+  causes no layout shift and does not delay the LCP element. Content stays
+  visible if JavaScript fails. The sequence is one timeline, positions (like
+  the cursor's target) come from measuring real elements and follow resizes,
+  user input skips or speeds it up, and reduced motion shows the final state.

@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: smooth-react-accordion
+expected_outcome: |
+  Updated Accordion.tsx and accordion.css without an animation library. The
+  max-height: 1000px hack is gone (it animates layout and causes the closing
+  delay). Opening and closing are smooth, and because a lot of content sits
+  below the FAQ, the solution avoids relaying out the page on every frame, or
+  names that cost explicitly if it keeps a layout-based approach. The trigger
+  is a real button with aria-expanded, closed answers are not reachable by
+  keyboard or screen readers, and reduced motion is respected.
+context:
+  scaffold_script: place-files.sh

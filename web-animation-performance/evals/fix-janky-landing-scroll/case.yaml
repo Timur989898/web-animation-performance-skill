@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: fix-janky-landing-scroll
+expected_outcome: |
+  Fixed index.html, landing.css and landing.js that keep every effect (shrinking
+  header, progress bar, parallax hero, cards revealed on scroll, auto-advancing
+  swipeable slider) but stop doing layout work per frame: no measurements in the
+  scroll handler, reveals via IntersectionObserver or scroll-driven CSS, movement
+  and growth with transforms instead of top/left/width/height/padding/
+  background-position, no transition: all, passive touch listeners, no blanket
+  will-change, and a reduced-motion path. A short summary explains each change.
+context:
+  scaffold_script: place-files.sh

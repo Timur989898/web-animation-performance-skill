@@ -1,0 +1,18 @@
+.accordion { max-width: 720px; margin: 0 auto; }
+.accordion-item { border-bottom: 1px solid #e5e7eb; }
+
+.accordion-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 20px 0; font-size: 18px; font-weight: 600; cursor: pointer;
+}
+.chevron { transition: all 0.3s ease; }
+.is-open .chevron { transform: rotate(180deg); }
+
+.accordion-panel {
+  max-height: 0;
+  overflow: hidden;
+  padding: 0 0;
+  transition: max-height 0.5s ease, padding 0.5s ease;
+}
+.is-open .accordion-panel { max-height: 1000px; padding: 0 0 20px; }
+.accordion-panel p { margin: 0; color: #4b5563; line-height: 1.6; }
