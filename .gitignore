@@ -1,0 +1,5 @@
+.idea/
+.DS_Store
+node_modules/
+# Reports written by `claude plugin eval`
+web-animation-performance/evals/results/
